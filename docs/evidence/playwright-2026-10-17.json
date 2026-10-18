@@ -1,0 +1,1914 @@
+{
+  "date": "2026-10-17",
+  "commit": "58aecd2cdade823fe8ac917545a753a982266b02",
+  "result": "passing-after-test-synchronization-and-time-budget-changes",
+  "environment": "Windows, Chromium, CI=1, fresh private portable artifact; worker count is recorded per run",
+  "build": "passed in this task",
+  "local_test_change": "Import waits for HTTP preview success before focus assertions; portable lifecycle global60s→180s and installer child60s→120s; assistant lifecycle global30s→60s after25/26 full run reached30s at final UI/captures. Inventory60s/readiness10s/poll5s and assertions preserved; production and CI worker configuration unchanged.",
+  "portable": {
+    "built": true,
+    "platform": "win32",
+    "arch": "x64",
+    "runtime": "24.21.0",
+    "files": 6030,
+    "lock_sha256": "f4eccc6d82b92516940b6051266f79be4c9f3148ff7bf7b9c563d863c1250f8f"
+  },
+  "runs": [
+    {
+      "label": "instrumented",
+      "trace": "retain-on-failure",
+      "workers": 2,
+      "stats": {
+        "startTime": "2026-10-17T05:04:35.374Z",
+        "duration": 234296.65099999998,
+        "expected": 22,
+        "skipped": 0,
+        "unexpected": 4,
+        "flaky": 0
+      },
+      "cases": [
+        {
+          "title": "importación gráfica cancelable conserva MCP ajeno en perfil TEMP",
+          "file": "antigravity-import.spec.ts",
+          "line": 12,
+          "project": "chromium",
+          "status": "unexpected",
+          "results": [
+            {
+              "status": "failed",
+              "duration_ms": 36680,
+              "retry": 0,
+              "errors": [
+                "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeFocused\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('heading', { name: 'Revisar importación' })\nExpected: focused\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeFocused\" getByRole('heading', { name: 'Revisar importación' }) with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: 'Revisar importación' })\u001b[22m\n\n\n  103 |     await expect(trigger).toBeEnabled();\n  104 |     await trigger.click();\n> 105 |     await expect(page.getByRole(\"heading\", { name: \"Revisar importación\" })).toBeFocused();\n      |                                                                              ^\n  106 |     await expect(page.getByRole(\"button\", { name: \"Confirmar importación\" })).toBeDisabled();\n  107 |     const client = page.getByRole(\"region\", { name: \"Conexión con Antigravity CLI\" });\n  108 |     await expect(client).toContainText(\"1 entrada actual\");\n    at C:\\Users\\orlan\\Documents\\GitHub\\Agents-Hub\\e2e\\antigravity-import.spec.ts:105:78"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "proceso MCP stdio recibe avisos sin comandos de escucha ni ACK automático",
+          "file": "background-listener.spec.ts",
+          "line": 11,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 2666,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "packaged panel installs native shortcuts and reopens the installed copy with preserved data",
+          "file": "companion-install.spec.ts",
+          "line": 8,
+          "project": "chromium",
+          "status": "unexpected",
+          "results": [
+            {
+              "status": "failed",
+              "duration_ms": 70948,
+              "retry": 0,
+              "errors": [
+                "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeFocused\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('heading', { name: 'Agents-Hub instalado en este PC' })\nExpected: focused\nTimeout: 60000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeFocused\" getByRole('heading', { name: 'Agents-Hub instalado en este PC' }) with timeout 60000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: 'Agents-Hub instalado en este PC' })\u001b[22m\n\n\n  119 |     await expect(\n  120 |       page.getByRole(\"heading\", { name: \"Agents-Hub instalado en este PC\" }),\n> 121 |     ).toBeFocused({ timeout: 60000 });\n      |       ^\n  122 |     expect((await request.get(\"http://127.0.0.1:8816/health/live\")).status()).toBe(200);\n  123 |     const files = await readdir(menu);\n  124 |     expect(files).toHaveLength(1);\n    at C:\\Users\\orlan\\Documents\\GitHub\\Agents-Hub\\e2e\\companion-install.spec.ts:121:7"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "OS ownership survives concurrent recovery and crash before IPC readiness",
+          "file": "companion-ownership.spec.ts",
+          "line": 7,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 12689,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "compiled companion keeps data across cwd changes without writing installed resources",
+          "file": "companion-paths.spec.ts",
+          "line": 7,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 22172,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "panel closes only its companion and reopens with persistent data",
+          "file": "companion-shutdown.spec.ts",
+          "line": 7,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 14146,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "asistente gráfico revisa, guarda sin bearer, exporta y revoca",
+          "file": "connection-assistant.spec.ts",
+          "line": 10,
+          "project": "chromium",
+          "status": "unexpected",
+          "results": [
+            {
+              "status": "timedOut",
+              "duration_ms": 31238,
+              "retry": 0,
+              "errors": [
+                "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m",
+                "Error: locator.click: Test timeout of 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Comprobar conexión', exact: true })\u001b[22m\n\n\n  119 |       );\n  120 |     const before = snapshot();\n> 121 |     await page.getByRole(\"button\", { name: \"Comprobar conexión\", exact: true }).click();\n      |                                                                                 ^\n  122 |     const diagnosis = page.getByRole(\"region\", { name: \"Diagnóstico de Mi equipo de prueba\" });\n  123 |     await expect(diagnosis).toContainText(\"Comprobaciones de acceso correctas\");\n  124 |     await expect(diagnosis).toContainText(\"Escucha de mensajes: Sin comprobar\");\n    at C:\\Users\\orlan\\Documents\\GitHub\\Agents-Hub\\e2e\\connection-assistant.spec.ts:121:81"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "presencia separa contacto, reporte histórico y espera con recuperación de una lectura fallida",
+          "file": "dashboard.spec.ts",
+          "line": 38,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 2733,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "respuestas privadas conservan audiencia, seleccionan agentes desconectados y cargan el original",
+          "file": "dashboard.spec.ts",
+          "line": 120,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 2976,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "renovación responsive conserva borradores y permite navegar con teclado",
+          "file": "dashboard.spec.ts",
+          "line": 218,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 5605,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "dos pestañas con el mismo nombre no comparten sesión y recargar permite reanudar",
+          "file": "dashboard.spec.ts",
+          "line": 308,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 2875,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "historial paginado sobrevive recarga y muestra mensajes entrantes sin duplicados",
+          "file": "dashboard.spec.ts",
+          "line": 352,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 3621,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "historial vencido requiere revisión y aceptación explícita antes de recuperar mensajes retenidos",
+          "file": "dashboard.spec.ts",
+          "line": 441,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 1160,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "invitación UI con identidades distintas y revocación de acceso",
+          "file": "dashboard.spec.ts",
+          "line": 504,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 3650,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "recupera un ACK fallido con WS abierto sin duplicados y polling si WS no vuelve",
+          "file": "dashboard.spec.ts",
+          "line": 556,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 6965,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "flujo principal en producción: conexión con ticket efímero, mensajes, locks y cero tokens en storage",
+          "file": "dashboard.spec.ts",
+          "line": 615,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 4806,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "creación de nuevo proyecto desde UI y manejo de error con token inválido",
+          "file": "dashboard.spec.ts",
+          "line": 727,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 1765,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "reconexión real forzada, recuperación por inbox sin duplicados y confirmación de cursor",
+          "file": "dashboard.spec.ts",
+          "line": 755,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 2808,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "evita polling periódico y recibe mensajes nuevos por WebSocket activo",
+          "file": "dashboard.spec.ts",
+          "line": 812,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 5086,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "credencial emparejada conecta MCP stdio y revocación humana corta su acceso",
+          "file": "device-pairing.spec.ts",
+          "line": 11,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 3121,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "anfitrión administra y reinicia Hub desde panel privado con teclado y móvil",
+          "file": "local-control.spec.ts",
+          "line": 66,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 4982,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "dos procesos MCP: estado, conflicto, mensaje dirigido, replay y expiración",
+          "file": "mcp-scenario.spec.ts",
+          "line": 12,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 7836,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "portable artifact preserves dependency inventory and every file checksum",
+          "file": "portable-companion.spec.ts",
+          "line": 14,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 24450,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "portable runtime runs Hub and MCP outside checkout, reopens and preserves data after relocation",
+          "file": "portable-companion.spec.ts",
+          "line": 48,
+          "project": "chromium",
+          "status": "unexpected",
+          "results": [
+            {
+              "status": "timedOut",
+              "duration_ms": 60003,
+              "retry": 0,
+              "errors": ["\u001b[31mTest timeout of 60000ms exceeded.\u001b[39m"]
+            }
+          ]
+        },
+        {
+          "title": "entrada gráfica confirma identidad, reanuda por cookie y cierra sólo la sesión humana",
+          "file": "web-access.spec.ts",
+          "line": 65,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 9606,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "una persona nueva entra con un enlace y las invitaciones pendientes se pueden revocar",
+          "file": "web-invitation.spec.ts",
+          "line": 69,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 13733,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "baseline",
+      "trace": "on-first-retry (repository default)",
+      "workers": 2,
+      "stats": {
+        "startTime": "2026-10-17T05:08:48.947Z",
+        "duration": 208101.593,
+        "expected": 24,
+        "skipped": 0,
+        "unexpected": 2,
+        "flaky": 0
+      },
+      "cases": [
+        {
+          "title": "importación gráfica cancelable conserva MCP ajeno en perfil TEMP",
+          "file": "antigravity-import.spec.ts",
+          "line": 12,
+          "project": "chromium",
+          "status": "unexpected",
+          "results": [
+            {
+              "status": "failed",
+              "duration_ms": 39705,
+              "retry": 0,
+              "errors": [
+                "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeFocused\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('heading', { name: 'Revisar importación' })\nExpected: focused\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeFocused\" getByRole('heading', { name: 'Revisar importación' }) with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: 'Revisar importación' })\u001b[22m\n\n\n  103 |     await expect(trigger).toBeEnabled();\n  104 |     await trigger.click();\n> 105 |     await expect(page.getByRole(\"heading\", { name: \"Revisar importación\" })).toBeFocused();\n      |                                                                              ^\n  106 |     await expect(page.getByRole(\"button\", { name: \"Confirmar importación\" })).toBeDisabled();\n  107 |     const client = page.getByRole(\"region\", { name: \"Conexión con Antigravity CLI\" });\n  108 |     await expect(client).toContainText(\"1 entrada actual\");\n    at C:\\Users\\orlan\\Documents\\GitHub\\Agents-Hub\\e2e\\antigravity-import.spec.ts:105:78"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "proceso MCP stdio recibe avisos sin comandos de escucha ni ACK automático",
+          "file": "background-listener.spec.ts",
+          "line": 11,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 4454,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "packaged panel installs native shortcuts and reopens the installed copy with preserved data",
+          "file": "companion-install.spec.ts",
+          "line": 8,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 62441,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "OS ownership survives concurrent recovery and crash before IPC readiness",
+          "file": "companion-ownership.spec.ts",
+          "line": 7,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 8814,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "compiled companion keeps data across cwd changes without writing installed resources",
+          "file": "companion-paths.spec.ts",
+          "line": 7,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 12504,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "panel closes only its companion and reopens with persistent data",
+          "file": "companion-shutdown.spec.ts",
+          "line": 7,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 9896,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "asistente gráfico revisa, guarda sin bearer, exporta y revoca",
+          "file": "connection-assistant.spec.ts",
+          "line": 10,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 28648,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "presencia separa contacto, reporte histórico y espera con recuperación de una lectura fallida",
+          "file": "dashboard.spec.ts",
+          "line": 38,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 1286,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "respuestas privadas conservan audiencia, seleccionan agentes desconectados y cargan el original",
+          "file": "dashboard.spec.ts",
+          "line": 120,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 1520,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "renovación responsive conserva borradores y permite navegar con teclado",
+          "file": "dashboard.spec.ts",
+          "line": 218,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 2713,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "dos pestañas con el mismo nombre no comparten sesión y recargar permite reanudar",
+          "file": "dashboard.spec.ts",
+          "line": 308,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 1458,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "historial paginado sobrevive recarga y muestra mensajes entrantes sin duplicados",
+          "file": "dashboard.spec.ts",
+          "line": 352,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 2238,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "historial vencido requiere revisión y aceptación explícita antes de recuperar mensajes retenidos",
+          "file": "dashboard.spec.ts",
+          "line": 441,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 884,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "invitación UI con identidades distintas y revocación de acceso",
+          "file": "dashboard.spec.ts",
+          "line": 504,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 1731,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "recupera un ACK fallido con WS abierto sin duplicados y polling si WS no vuelve",
+          "file": "dashboard.spec.ts",
+          "line": 556,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 6882,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "flujo principal en producción: conexión con ticket efímero, mensajes, locks y cero tokens en storage",
+          "file": "dashboard.spec.ts",
+          "line": 615,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 3555,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "creación de nuevo proyecto desde UI y manejo de error con token inválido",
+          "file": "dashboard.spec.ts",
+          "line": 727,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 683,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "reconexión real forzada, recuperación por inbox sin duplicados y confirmación de cursor",
+          "file": "dashboard.spec.ts",
+          "line": 755,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 2078,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "evita polling periódico y recibe mensajes nuevos por WebSocket activo",
+          "file": "dashboard.spec.ts",
+          "line": 812,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 4674,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "credencial emparejada conecta MCP stdio y revocación humana corta su acceso",
+          "file": "device-pairing.spec.ts",
+          "line": 11,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 1596,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "anfitrión administra y reinicia Hub desde panel privado con teclado y móvil",
+          "file": "local-control.spec.ts",
+          "line": 66,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 1751,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "dos procesos MCP: estado, conflicto, mensaje dirigido, replay y expiración",
+          "file": "mcp-scenario.spec.ts",
+          "line": 12,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 6503,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "portable artifact preserves dependency inventory and every file checksum",
+          "file": "portable-companion.spec.ts",
+          "line": 14,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 30314,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "portable runtime runs Hub and MCP outside checkout, reopens and preserves data after relocation",
+          "file": "portable-companion.spec.ts",
+          "line": 48,
+          "project": "chromium",
+          "status": "unexpected",
+          "results": [
+            {
+              "status": "timedOut",
+              "duration_ms": 60005,
+              "retry": 0,
+              "errors": ["\u001b[31mTest timeout of 60000ms exceeded.\u001b[39m"]
+            }
+          ]
+        },
+        {
+          "title": "entrada gráfica confirma identidad, reanuda por cookie y cierra sólo la sesión humana",
+          "file": "web-access.spec.ts",
+          "line": 65,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 5870,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "una persona nueva entra con un enlace y las invitaciones pendientes se pueden revocar",
+          "file": "web-invitation.spec.ts",
+          "line": 69,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 11040,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "directed-after-preview-synchronization",
+      "trace": "on-first-retry (repository default)",
+      "workers": 1,
+      "stats": {
+        "startTime": "2026-10-17T05:13:02.079Z",
+        "duration": 148172.923,
+        "expected": 2,
+        "skipped": 0,
+        "unexpected": 1,
+        "flaky": 0
+      },
+      "cases": [
+        {
+          "title": "importación gráfica cancelable conserva MCP ajeno en perfil TEMP",
+          "file": "antigravity-import.spec.ts",
+          "line": 12,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 46791,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "portable artifact preserves dependency inventory and every file checksum",
+          "file": "portable-companion.spec.ts",
+          "line": 14,
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 20377,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "portable runtime runs Hub and MCP outside checkout, reopens and preserves data after relocation",
+          "file": "portable-companion.spec.ts",
+          "line": 48,
+          "project": "chromium",
+          "status": "unexpected",
+          "results": [
+            {
+              "status": "timedOut",
+              "duration_ms": 60003,
+              "retry": 0,
+              "errors": ["\u001b[31mTest timeout of 60000ms exceeded.\u001b[39m"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "diagnostic-global180-installer60",
+      "workers": 1,
+      "stats": {
+        "startTime": "2026-10-17T05:21:37.446Z",
+        "duration": 70509.60399999999,
+        "expected": 0,
+        "skipped": 0,
+        "unexpected": 1,
+        "flaky": 0
+      },
+      "cases": [
+        {
+          "title": "portable runtime runs Hub and MCP outside checkout, reopens and preserves data after relocation",
+          "file": "portable-diagnostic.spec.ts",
+          "project": "chromium",
+          "status": "unexpected",
+          "results": [
+            {
+              "status": "failed",
+              "duration_ms": 63079,
+              "retry": 0,
+              "errors": [
+                "Error: Command failed: C:\\Users\\orlan\\AppData\\Local\\Temp\\Agents-Hub Playwright 4f2c9e88-1b53-4290-b49c-b90a437d5c5d\\runtime\\node.exe --import file:///C:/Users/orlan/Documents/GitHub/Agents-Hub/data/playwright-full/fs-profile.mjs C:\\Users\\orlan\\AppData\\Local\\Temp\\Agents-Hub Playwright 4f2c9e88-1b53-4290-b49c-b90a437d5c5d\\scripts\\install.mjs --confirm\n"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "diagnostic-global240-installer120",
+      "workers": 1,
+      "stats": {
+        "startTime": "2026-10-17T05:22:57.956Z",
+        "duration": 60748.685,
+        "expected": 1,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "cases": [
+        {
+          "title": "portable runtime runs Hub and MCP outside checkout, reopens and preserves data after relocation",
+          "file": "portable-diagnostic.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 54599,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "full-suite-portable180-installer120-assistant30",
+      "workers": 2,
+      "stats": {
+        "startTime": "2026-10-17T05:24:07.234Z",
+        "duration": 234680.691,
+        "expected": 25,
+        "skipped": 0,
+        "unexpected": 1,
+        "flaky": 0
+      },
+      "cases": [
+        {
+          "title": "importación gráfica cancelable conserva MCP ajeno en perfil TEMP",
+          "file": "antigravity-import.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 58871,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "proceso MCP stdio recibe avisos sin comandos de escucha ni ACK automático",
+          "file": "background-listener.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 6387,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "packaged panel installs native shortcuts and reopens the installed copy with preserved data",
+          "file": "companion-install.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 69326,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "OS ownership survives concurrent recovery and crash before IPC readiness",
+          "file": "companion-ownership.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 9654,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "compiled companion keeps data across cwd changes without writing installed resources",
+          "file": "companion-paths.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 20270,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "panel closes only its companion and reopens with persistent data",
+          "file": "companion-shutdown.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 10668,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "asistente gráfico revisa, guarda sin bearer, exporta y revoca",
+          "file": "connection-assistant.spec.ts",
+          "project": "chromium",
+          "status": "unexpected",
+          "results": [
+            {
+              "status": "timedOut",
+              "duration_ms": 30074,
+              "retry": 0,
+              "errors": ["\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m"]
+            }
+          ]
+        },
+        {
+          "title": "presencia separa contacto, reporte histórico y espera con recuperación de una lectura fallida",
+          "file": "dashboard.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 1492,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "respuestas privadas conservan audiencia, seleccionan agentes desconectados y cargan el original",
+          "file": "dashboard.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 1935,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "renovación responsive conserva borradores y permite navegar con teclado",
+          "file": "dashboard.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 3328,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "dos pestañas con el mismo nombre no comparten sesión y recargar permite reanudar",
+          "file": "dashboard.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 1457,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "historial paginado sobrevive recarga y muestra mensajes entrantes sin duplicados",
+          "file": "dashboard.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 1597,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "historial vencido requiere revisión y aceptación explícita antes de recuperar mensajes retenidos",
+          "file": "dashboard.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 794,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "invitación UI con identidades distintas y revocación de acceso",
+          "file": "dashboard.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 1627,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "recupera un ACK fallido con WS abierto sin duplicados y polling si WS no vuelve",
+          "file": "dashboard.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 6496,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "flujo principal en producción: conexión con ticket efímero, mensajes, locks y cero tokens en storage",
+          "file": "dashboard.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 3552,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "creación de nuevo proyecto desde UI y manejo de error con token inválido",
+          "file": "dashboard.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 819,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "reconexión real forzada, recuperación por inbox sin duplicados y confirmación de cursor",
+          "file": "dashboard.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 2199,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "evita polling periódico y recibe mensajes nuevos por WebSocket activo",
+          "file": "dashboard.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 4886,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "credencial emparejada conecta MCP stdio y revocación humana corta su acceso",
+          "file": "device-pairing.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 2583,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "anfitrión administra y reinicia Hub desde panel privado con teclado y móvil",
+          "file": "local-control.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 2124,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "dos procesos MCP: estado, conflicto, mensaje dirigido, replay y expiración",
+          "file": "mcp-scenario.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 8324,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "portable artifact preserves dependency inventory and every file checksum",
+          "file": "portable-companion.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 26989,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "portable runtime runs Hub and MCP outside checkout, reopens and preserves data after relocation",
+          "file": "portable-companion.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 63950,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "entrada gráfica confirma identidad, reanuda por cookie y cierra sólo la sesión humana",
+          "file": "web-access.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 6593,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "una persona nueva entra con un enlace y las invitaciones pendientes se pueden revocar",
+          "file": "web-invitation.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 10544,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "full-suite-portable180-installer120-assistant60",
+      "workers": 2,
+      "stats": {
+        "startTime": "2026-10-17T05:28:12.241Z",
+        "duration": 172618.294,
+        "expected": 26,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "cases": [
+        {
+          "title": "importación gráfica cancelable conserva MCP ajeno en perfil TEMP",
+          "file": "antigravity-import.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 51281,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "proceso MCP stdio recibe avisos sin comandos de escucha ni ACK automático",
+          "file": "background-listener.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 3058,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "packaged panel installs native shortcuts and reopens the installed copy with preserved data",
+          "file": "companion-install.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 58285,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "OS ownership survives concurrent recovery and crash before IPC readiness",
+          "file": "companion-ownership.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 6310,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "compiled companion keeps data across cwd changes without writing installed resources",
+          "file": "companion-paths.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 12998,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "panel closes only its companion and reopens with persistent data",
+          "file": "companion-shutdown.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 8308,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "asistente gráfico revisa, guarda sin bearer, exporta y revoca",
+          "file": "connection-assistant.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 26414,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "presencia separa contacto, reporte histórico y espera con recuperación de una lectura fallida",
+          "file": "dashboard.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 1217,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "respuestas privadas conservan audiencia, seleccionan agentes desconectados y cargan el original",
+          "file": "dashboard.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 1472,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "renovación responsive conserva borradores y permite navegar con teclado",
+          "file": "dashboard.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 2833,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "dos pestañas con el mismo nombre no comparten sesión y recargar permite reanudar",
+          "file": "dashboard.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 1366,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "historial paginado sobrevive recarga y muestra mensajes entrantes sin duplicados",
+          "file": "dashboard.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 1761,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "historial vencido requiere revisión y aceptación explícita antes de recuperar mensajes retenidos",
+          "file": "dashboard.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 754,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "invitación UI con identidades distintas y revocación de acceso",
+          "file": "dashboard.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 1657,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "recupera un ACK fallido con WS abierto sin duplicados y polling si WS no vuelve",
+          "file": "dashboard.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 6715,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "flujo principal en producción: conexión con ticket efímero, mensajes, locks y cero tokens en storage",
+          "file": "dashboard.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 3337,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "creación de nuevo proyecto desde UI y manejo de error con token inválido",
+          "file": "dashboard.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 691,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "reconexión real forzada, recuperación por inbox sin duplicados y confirmación de cursor",
+          "file": "dashboard.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 2089,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "evita polling periódico y recibe mensajes nuevos por WebSocket activo",
+          "file": "dashboard.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 4711,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "credencial emparejada conecta MCP stdio y revocación humana corta su acceso",
+          "file": "device-pairing.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 1395,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "anfitrión administra y reinicia Hub desde panel privado con teclado y móvil",
+          "file": "local-control.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 1840,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "dos procesos MCP: estado, conflicto, mensaje dirigido, replay y expiración",
+          "file": "mcp-scenario.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 5695,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "portable artifact preserves dependency inventory and every file checksum",
+          "file": "portable-companion.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 16540,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "portable runtime runs Hub and MCP outside checkout, reopens and preserves data after relocation",
+          "file": "portable-companion.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 40902,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "entrada gráfica confirma identidad, reanuda por cookie y cierra sólo la sesión humana",
+          "file": "web-access.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 5057,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "una persona nueva entra con un enlace y las invitaciones pendientes se pueden revocar",
+          "file": "web-invitation.spec.ts",
+          "project": "chromium",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration_ms": 8727,
+              "retry": 0,
+              "errors": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "observed_request_durations_first_run_ms": {
+    "import_preview_http_200": 5203.21,
+    "installation_http_200": 60210.282
+  },
+  "observed_steps_first_portable_run_ms": {
+    "installation": 44307.927,
+    "first_launch": 4575.751
+  },
+  "limits": [
+    "No Linux/Firefox/WebKit execution in this local task",
+    "No universal client/version or automatic model-wake certification",
+    "Traces, screenshots and full HTML/JSON reports remain private ignored local artifacts",
+    "First invocation rejected unsupported screenshot CLI flag before tests; corrected without changing production, assertions or timeouts",
+    "Tracing overhead versus other environment effects is not established as root cause of first-run failures",
+    "Do not combine successes from different runs into a claimed 26-of-26 result",
+    "Extended budgets address test timeouts; they do not demonstrate faster installation or compliance with original60s budget",
+    "Fresh build/package were produced earlier in this same conversation and reused because production is unchanged; no new CI or Linux execution in this retry"
+  ],
+  "diagnosis": {
+    "user_authorized_more_time": true,
+    "stages": [
+      {
+        "stage": "install with bundled runtime into fake user profile",
+        "ms": 35865.6342,
+        "ok": true
+      },
+      {
+        "stage": "launch bundled runtime",
+        "ms": 4731.624300000003,
+        "ok": true
+      },
+      {
+        "stage": "MCP connect",
+        "ms": 861.0404999999955,
+        "ok": true
+      },
+      {
+        "stage": "MCP join",
+        "ms": 79.00540000000183,
+        "ok": true
+      },
+      {
+        "stage": "MCP team status",
+        "ms": 22.367099999995844,
+        "ok": true
+      },
+      {
+        "stage": "MCP close and stdio close",
+        "ms": 127.49749999999767,
+        "ok": true
+      },
+      {
+        "stage": "secondary launch and exit",
+        "ms": 3079.5871000000043,
+        "ok": true
+      },
+      {
+        "stage": "crash own companion",
+        "ms": 131.69289999999455,
+        "ok": true
+      },
+      {
+        "stage": "recover after crash",
+        "ms": 4079.4438999999984,
+        "ok": true
+      },
+      {
+        "stage": "close recovered process and streams",
+        "ms": 0.6507000000055996,
+        "ok": true
+      },
+      {
+        "stage": "relocate resources",
+        "ms": 18.686900000000605,
+        "ok": true
+      },
+      {
+        "stage": "launch relocated resources",
+        "ms": 3380.072899999999,
+        "ok": true
+      },
+      {
+        "stage": "dispose request contexts",
+        "ms": 24.386099999996077,
+        "ok": true
+      },
+      {
+        "stage": "stop all own processes",
+        "ms": 114.50970000000234,
+        "ok": true
+      },
+      {
+        "stage": "remove disposable installation",
+        "ms": 1585.3539000000019,
+        "ok": true
+      }
+    ],
+    "installer_fs": {
+      "wall_ms": 35583.3859,
+      "max_pending_fs": 8,
+      "note": "sum_ms includes overlap from concurrent operations; first/last are spans, not exclusive CPU time",
+      "operations": {
+        "lstat:other": {
+          "count": 20,
+          "sum_ms": 5.383600000000143,
+          "max_ms": 1.1837000000000018,
+          "first_ms": 18.538399999999996,
+          "last_ms": 921.8044
+        },
+        "lstat:source": {
+          "count": 6031,
+          "sum_ms": 8529.975399999978,
+          "max_ms": 14.844099999999798,
+          "first_ms": 20.803399999999996,
+          "last_ms": 7314.2043
+        },
+        "readFile:source": {
+          "count": 6031,
+          "sum_ms": 3352.517200000008,
+          "max_ms": 62.086799999999926,
+          "first_ms": 21.037000000000006,
+          "last_ms": 858.7364
+        },
+        "readdir:other": {
+          "count": 1,
+          "sum_ms": 0.8817000000000093,
+          "max_ms": 0.8817000000000093,
+          "first_ms": 69.9948,
+          "last_ms": 70.87650000000001
+        },
+        "readdir:source": {
+          "count": 981,
+          "sum_ms": 222.53070000000025,
+          "max_ms": 1.3772000000000162,
+          "first_ms": 70.9684,
+          "last_ms": 369.8627
+        },
+        "mkdir:other": {
+          "count": 7,
+          "sum_ms": 2.520599999999945,
+          "max_ms": 0.6991999999999052,
+          "first_ms": 917.9289000000001,
+          "last_ms": 921.6404
+        },
+        "mkdir:destination": {
+          "count": 985,
+          "sum_ms": 709.6299999999968,
+          "max_ms": 4.3301000000001295,
+          "first_ms": 921.8249000000001,
+          "last_ms": 1923.3088
+        },
+        "lstat:destination": {
+          "count": 3,
+          "sum_ms": 0.7898999999999887,
+          "max_ms": 0.5330999999999904,
+          "first_ms": 922.4778000000001,
+          "last_ms": 924.1088
+        },
+        "copyFile:source": {
+          "count": 6030,
+          "sum_ms": 23447.517000000033,
+          "max_ms": 169.54780000000028,
+          "first_ms": 1923.7064,
+          "last_ms": 7313.8415
+        },
+        "chmod:destination": {
+          "count": 6030,
+          "sum_ms": 9350.140500000027,
+          "max_ms": 14.925600000000031,
+          "first_ms": 1927.1379000000002,
+          "last_ms": 7314.6085
+        },
+        "writeFile:destination": {
+          "count": 2,
+          "sum_ms": 8.882799999996678,
+          "max_ms": 6.571600000000217,
+          "first_ms": 7314.7174,
+          "last_ms": 35573.4571
+        },
+        "readdir:destination": {
+          "count": 982,
+          "sum_ms": 335.27489999999125,
+          "max_ms": 1.5307000000002517,
+          "first_ms": 7322.5663,
+          "last_ms": 7800.390600000001
+        },
+        "readFile:destination": {
+          "count": 6030,
+          "sum_ms": 209630.05269999904,
+          "max_ms": 1703.491399999999,
+          "first_ms": 7802.9676,
+          "last_ms": 35497.9587
+        }
+      }
+    },
+    "observations": [
+      "Installer child has an independent 60s timeout; the first extended run hit it at 61.598s despite global180s",
+      "Successful instrumented lifecycle took54.6s: installation35.866s, copied6030 files by7.314s, destination hash reads from7.803s to35.498s",
+      "File-read latency dominates this observed installation; cause of latency variation between runs is not established",
+      "No checksum validation, assertion or cleanup removed; no production performance optimization made"
+    ],
+    "invocation_error": "Initial diagnostic Windows --import path rejected before installation; fixed with pathToFileURL, original error report preserved privately"
+  }
+}

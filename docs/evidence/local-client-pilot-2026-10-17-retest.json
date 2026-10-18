@@ -1,0 +1,202 @@
+{
+  "date": "2026-10-17",
+  "commit": "58aecd2cdade823fe8ac917545a753a982266b02",
+  "result": "passed",
+  "started_utc": "2026-10-17T04:44:24.400Z",
+  "finished_utc": "2026-10-17T04:48:43.986Z",
+  "environment": "One Windows computer, one operator, loopback disposable Hub with in-memory database; Node v24.12.0 from checkout build, not portable artifact",
+  "clients": {
+    "agy": "1.4.0",
+    "codex": "0.163.0"
+  },
+  "fixture": {
+    "session_idle_seconds": 30,
+    "session_expire_seconds": 90,
+    "supervisor_turn_limit_seconds": 420
+  },
+  "scope": "Real commercial CLI/model turns through native private connection references; scoped MCP approvals, isolated agy home, no global profile changes",
+  "messages": [
+    {
+      "message_id": "53f7c777-a36e-4e0e-90df-0bee220c2aa5",
+      "sender": "agy-pilot",
+      "body": "AGY_READY 0e75a066",
+      "recipients": [],
+      "reply_to_message_id": null
+    },
+    {
+      "message_id": "dfe9a3dd-5133-4068-b0e6-6ba27058dbf4",
+      "sender": "codex-pilot",
+      "body": "CODEX_CONFLICT 0e75a066",
+      "recipients": ["agy-pilot"],
+      "reply_to_message_id": "53f7c777-a36e-4e0e-90df-0bee220c2aa5"
+    },
+    {
+      "message_id": "786259be-666c-43ae-968c-ce727ca115c5",
+      "sender": "agy-pilot",
+      "body": "AGY_RELEASED 0e75a066",
+      "recipients": [],
+      "reply_to_message_id": null
+    },
+    {
+      "message_id": "5e82eaab-5071-4d0c-b864-d7df69db6a17",
+      "sender": "codex-pilot",
+      "body": "CODEX_DONE 0e75a066",
+      "recipients": ["agy-pilot"],
+      "reply_to_message_id": "786259be-666c-43ae-968c-ce727ca115c5"
+    },
+    {
+      "message_id": "b74e9c61-ba8f-44a9-bb92-d42453cddff3",
+      "sender": "agy-pilot",
+      "body": "AGY_ACK 0e75a066",
+      "recipients": ["codex-pilot"],
+      "reply_to_message_id": "5e82eaab-5071-4d0c-b864-d7df69db6a17"
+    }
+  ],
+  "checks": {
+    "all_markers": true,
+    "zero_locks": true,
+    "real_conflict": true,
+    "agy_consumed_done": true,
+    "codex_consumed_ack": true,
+    "rejoin_new_generation": true,
+    "all_sessions_closed": true
+  },
+  "client_exits": {
+    "agy": {
+      "exit": 0,
+      "timeout": false
+    },
+    "codex": {
+      "exit": 0,
+      "timeout": false
+    },
+    "codex-rejoin": {
+      "exit": 0,
+      "timeout": false
+    }
+  },
+  "statuses": [
+    {
+      "agent_id": "codex-pilot",
+      "progress": "completed"
+    },
+    {
+      "agent_id": "agy-pilot",
+      "progress": "completed"
+    },
+    {
+      "agent_id": "codex-pilot",
+      "progress": "completed"
+    }
+  ],
+  "lock_acquisitions": [
+    {
+      "agent": "agy-pilot",
+      "paths": ["pilot/shared.txt"],
+      "sequence": 5
+    },
+    {
+      "agent": "codex-pilot",
+      "paths": ["pilot/shared.txt"],
+      "sequence": 12
+    }
+  ],
+  "lock_releases": [
+    {
+      "agent": "agy-pilot",
+      "paths": ["pilot/shared.txt"],
+      "sequence": 8
+    },
+    {
+      "agent": "codex-pilot",
+      "paths": ["pilot/shared.txt"],
+      "sequence": 13
+    }
+  ],
+  "remaining_locks": 0,
+  "mcp_tool_errors": [
+    {
+      "agent": "codex-pilot",
+      "tool": "claim_module_lock",
+      "error": "Tool Execution Error: [LOCK_CONFLICT] Path 'pilot/shared.txt' conflicts with existing lock held by 'agy-pilot' on 'pilot/shared.txt'"
+    }
+  ],
+  "subscriptions": 0,
+  "initial_closure": {
+    "verified": true,
+    "wait_ms": 64428
+  },
+  "rejoin": {
+    "old_session_id": "8811788c-ffb2-48e0-aab9-1b6069acc3e8",
+    "new_session_id": "929afdfe-8fe5-4a22-b860-b65ca0683bf1",
+    "old_checkpoint": "MTY",
+    "new_checkpoint": "MjI",
+    "new_generation": true
+  },
+  "final_closure": {
+    "verified": true,
+    "wait_ms": 82631
+  },
+  "final_sessions": [
+    {
+      "agent_id": "codex-pilot",
+      "status": "disconnected",
+      "last_cursor": "MjI"
+    },
+    {
+      "agent_id": "agy-pilot",
+      "status": "disconnected",
+      "last_cursor": "MTQ"
+    }
+  ],
+  "lifecycle": [
+    {
+      "at": "2026-10-17T04:44:46.260Z",
+      "agent": "codex-pilot",
+      "lifecycle": "start"
+    },
+    {
+      "at": "2026-10-17T04:44:46.562Z",
+      "agent": "agy-pilot",
+      "lifecycle": "start"
+    },
+    {
+      "at": "2026-10-17T04:45:49.059Z",
+      "agent": "agy-pilot",
+      "lifecycle": "shutdown-start",
+      "reason": "stdin-end"
+    },
+    {
+      "at": "2026-10-17T04:45:49.065Z",
+      "agent": "agy-pilot",
+      "lifecycle": "shutdown-complete",
+      "reason": "stdin-end"
+    },
+    {
+      "at": "2026-10-17T04:45:49.066Z",
+      "agent": "agy-pilot",
+      "lifecycle": "process-exit",
+      "code": 0
+    },
+    {
+      "at": "2026-10-17T04:47:02.181Z",
+      "agent": "codex-pilot",
+      "lifecycle": "start"
+    }
+  ],
+  "cleanup": {
+    "adapter_pids_absent": true,
+    "hub_port_closed": true,
+    "native_credentials_absent": true,
+    "checked_at": "2026-10-17T04:48:59.326Z"
+  },
+  "limits": [
+    "One controlled run; does not establish reliability across versions, providers or environments",
+    "Not two people, distinct networks, Linux, GUI installation/import, or update/rollback acceptance",
+    "No resource subscription observed and no automatic model wake demonstrated",
+    "Scoped test instrumentation used production createMcpServer/HubClient/SDK in-process, replacing the previous child-process proxy",
+    "Codex process exit did not produce a graceful-shutdown trace here; fixture waited for the configured 90-second session lease before rejoin and cleanup",
+    "Rejoin no-message-replay is supported by the actual checkpoint, retained event sequence and CLI report; full success payloads were not persisted",
+    "Previous partial run retained separately; no production code, dependency, test-suite timeout or assertions changed"
+  ]
+}

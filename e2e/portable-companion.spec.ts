@@ -52,7 +52,9 @@ test("portable runtime runs Hub and MCP outside checkout, reopens and preserves 
     !process.env.AGENTS_HUB_PORTABLE_ARTIFACT,
     "Build the portable preview and set AGENTS_HUB_PORTABLE_ARTIFACT",
   );
-  test.setTimeout(60000);
+  // Includes full installation, four launches, MCP, crash recovery and cleanup.
+  // Windows installation can consume the former 60-second budget by itself.
+  test.setTimeout(180000);
   const temporary = await mkdtemp(path.join(os.tmpdir(), "ah-portable-"));
   let installed = path.join(temporary, "installed resources with spaces");
   const data = path.join(temporary, "user data");
@@ -138,7 +140,7 @@ test("portable runtime runs Hub and MCP outside checkout, reopens and preserves 
         {
           cwd,
           windowsHide: true,
-          timeout: 60000,
+          timeout: 120000,
           env: {
             ...process.env,
             NODE_PATH: "",

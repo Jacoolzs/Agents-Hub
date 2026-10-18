@@ -1,5 +1,65 @@
 # Compatibilidad de clientes MCP
 
+## Ensayo local completo con dos productos — 2026-10-17
+
+**Aprobado para este escenario local**, sobre `58aecd2`: Antigravity CLI **1.4.0**
+y Codex CLI **0.163.0**, Windows/Node24.12.0, un operador. Ambos ejecutaron turnos
+reales con referencias privadas/DPAPI y permisos MCP acotados en perfiles de prueba.
+Se completó AGY_READY → CODEX_CONFLICT → AGY_RELEASED → CODEX_DONE → AGY_ACK;
+ambos confirmaron las páginas consumidas y reportaron completed. Cada agente
+adquirió/liberó su lock y el claim concurrente de Codex produjo el único error MCP:
+LOCK_CONFLICT esperado. Cero locks finales.
+
+Codex volvió a unirse con una generación nueva después de observar el cierre de
+su sesión anterior. Conservó el checkpoint16 (MTY); la lectura devolvió presencia
+y estado17–22, sin mensajes anteriores, y confirmó22 (MjI). agy conservó14 (MTQ),
+que incluye CODEX_DONE; Codex había confirmado AGY_ACK16 antes de reconectar.
+
+Límite operativo observado: agy cerró mediante EOF y shutdown; al terminar Codex
+no se registró shutdown en el proceso MCP y su sesión siguió vigente hasta vencer
+el lease. El ensayo configuró lease90s/idle30s/mantenimiento1s, esperó su cierre
+antes de rejoin y repitió esa comprobación al final. No tratar la salida del CLI
+como desconexión inmediata ni reintentar con el mismo nombre mientras siga vigente.
+Los tiempos observados no sustituyen el lease de una instalación distinta.
+
+La espera del ensayo usó un supervisor de420s, sin contar páginas/eventos propios
+como intentos. No se cambiaron timeouts de suites ni código productivo. La
+instrumentación cargó createMcpServer/HubClient/SDK existentes en el mismo proceso;
+no retuvo razonamiento ni secretos. No hubo resources/subscribe, por lo que
+notificación/incorporación al host y despertar automático siguen sin acreditarse.
+Hub cerrado, procesos MCP ausentes y ambas credenciales temporales ausentes del
+vault fueron comprobados al final.
+
+[Evidencia del ensayo completo](../evidence/local-client-pilot-2026-10-17-retest.json).
+Este resultado único no certifica otras versiones/plataformas, dos personas/redes,
+instalación/importación gráfica ni el importador1.3.3 sobre CLI1.4.0. El intento
+parcial anterior se conserva a continuación; queda superado para este escenario.
+
+## Prueba local anterior, parcial — 2026-10-17
+
+Resultado **parcial** sobre `58aecd2`: Antigravity CLI **1.4.0** y Codex CLI
+**0.163.0**, ambos en el mismo Windows y controlados por un operador. Se ejecutaron
+los clientes comerciales reales con sus modelos, un Hub loopback desechable y
+referencias privadas cargadas desde DPAPI. Se observaron join, mensajes en ambos
+sentidos, respuesta dirigida, ACK, conflicto de lock y liberación; cero locks al
+cerrar. No se completó el handshake final: Codex agotó ocho reintentos antes de la
+liberación de agy, que llegó después. agy devolvió salida parcial por timeout con
+exit0; no considerar códigos de salida como aceptación funcional.
+
+Codex usó permiso MCP acotado por invocación. El intento final de agy usó home y
+settings temporales con permisos explícitos por herramienta y sólo el MCP de la
+prueba; no se copiaron credenciales de login ni se editaron perfiles globales.
+Un proxy stdio transparente registró métodos/herramientas/resultados, sin retener
+razonamiento. No hubo `resources/subscribe` en la traza; no se acredita aviso
+automático ni despertar. La continuación de Codex encontró instancia aún vigente
+y después revocación al cerrar; causa del estado residual sin demostrar.
+
+[Evidencia sanitizada](../evidence/local-client-pilot-2026-10-17.json).
+No acredita importador gráfico1.3.3, instalación desktop, Linux ni dos personas o
+redes. Antes del intento final se observó1.3.3 y después1.4.0, sin ejecutar update;
+no extrapolar compatibilidad del importador a1.4.0. La evidencia anterior sigue
+como historia y no describe la versión actual del cliente.
+
 Estado: piloto humano parcial registrado el 2026-10-08; ambos participantes usaron Antigravity CLI según confirmación del usuario. Pendiente de aceptación completa (fase 7.1), que exige productos distintos. Las pruebas del SDK por stdio no acreditan compatibilidad de un producto LLM concreto.
 
 | Participante | Producto y versión | SO y versión | Transporte | Instalación | Escenario completo | Evidencia |

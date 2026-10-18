@@ -90,6 +90,15 @@ test("importación gráfica cancelable conserva MCP ajeno en perfil TEMP", async
       ]),
     );
     const trigger = page.getByRole("button", { name: "Conectar con Antigravity CLI", exact: true });
+    async function reviewImport() {
+      const reviewed = page.waitForResponse(
+        (response) =>
+          response.url().endsWith("/connections/import/preview") &&
+          response.request().method() === "POST",
+      );
+      await trigger.click();
+      expect((await reviewed).ok()).toBe(true);
+    }
     await expect(trigger).toBeEnabled();
     // Exercise the parent's selected-connection focus path, not only an already-saved profile.
     await page.getByLabel("URL del Hub (obligatoria)").fill("https://hub.example");
@@ -101,7 +110,7 @@ test("importación gráfica cancelable conserva MCP ajeno en perfil TEMP", async
     await page.getByRole("button", { name: "Preparar conexión", exact: true }).click();
     expect((await prepared).ok()).toBe(true);
     await expect(trigger).toBeEnabled();
-    await trigger.click();
+    await reviewImport();
     await expect(page.getByRole("heading", { name: "Revisar importación" })).toBeFocused();
     await expect(page.getByRole("button", { name: "Confirmar importación" })).toBeDisabled();
     const client = page.getByRole("region", { name: "Conexión con Antigravity CLI" });
@@ -115,7 +124,7 @@ test("importación gráfica cancelable conserva MCP ajeno en perfil TEMP", async
     await page.getByRole("button", { name: "Cancelar importación" }).click();
     await expect(trigger).toBeFocused();
     expect(await readFile(importer.destination, "utf8")).toBe(original);
-    await trigger.click();
+    await reviewImport();
     await page.getByLabel("Cerré Antigravity y autorizo registrar esta conexión").check();
     const applied = page.waitForResponse((response) =>
       response.url().endsWith("/connections/import/apply"),

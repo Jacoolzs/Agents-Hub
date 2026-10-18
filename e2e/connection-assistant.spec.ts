@@ -11,6 +11,8 @@ test("asistente gráfico revisa, guarda sin bearer, exporta y revoca", async ({
   page,
   browser,
 }, info) => {
+  // Covers both browser sessions, pairing, diagnostics, revocation and screenshots.
+  test.setTimeout(60000);
   const root = await mkdtemp(path.join(tmpdir(), "ah-assistant-e2e-"));
   const portal = "http://127.0.0.1:8823";
   const local = "http://127.0.0.1:8822";
