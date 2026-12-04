@@ -946,13 +946,24 @@ body {
   .workspace-sidebar {
     position: static;
     height: auto;
-    padding: 16px;
+    padding: 6px 8px;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 16px;
+    align-items: center;
+    gap: 2px 8px;
   }
   .brand {
-    font-size: 16px;
+    font-size: 15px;
+    gap: 8px;
+  }
+  .brand-mark {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+  }
+  .brand-mark svg {
+    width: 20px;
+    height: 20px;
   }
   .brand small,
   .sidebar-note {
@@ -962,15 +973,21 @@ body {
     grid-column: 1 / -1;
     grid-row: 2;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 4px;
+    gap: 2px;
     margin: 0;
   }
   .workspace-nav button {
     flex-direction: column;
-    padding: 10px 4px;
+    justify-content: center;
+    padding: 2px 2px;
     font-size: 12px;
-    gap: 6px;
+    line-height: 1.2;
+    gap: 2px;
     text-align: center;
+  }
+  .workspace-nav button svg {
+    width: 18px;
+    height: 18px;
   }
   .nav-marker {
     display: none;
@@ -984,19 +1001,42 @@ body {
     display: none;
   }
   .workspace-header {
-    padding: 16px;
+    min-height: 0;
+    padding: 8px 16px;
     flex-wrap: wrap;
-    gap: 12px;
+    gap: 4px 12px;
   }
+  .project-symbol {
+    display: none;
+  }
+  .project-details summary {
+    display: flex;
+    align-items: center;
+  }
+  /* Sesión y conexión pasan a ser hijos directos de la cabecera: nombre de sesión junto al
+     proyecto (fila 1) y estado de conexión en una sola fila debajo. */
   .header-session {
-    justify-content: flex-start;
-    gap: 12px;
+    display: contents;
+  }
+  .project-identity {
+    flex: 1 1 0;
+  }
+  .session-name {
+    max-width: 45%;
+  }
+  .view-connection {
+    order: 3;
+    flex: 1 1 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 8px;
   }
   .workspace-main {
-    padding: 24px 16px;
+    padding: 16px;
   }
   .page-heading {
-    margin-bottom: 20px;
+    margin-bottom: 16px;
   }
   .connect-layout {
     display: block;

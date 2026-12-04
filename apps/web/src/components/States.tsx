@@ -2,6 +2,7 @@ import type React from "react";
 import { useEffect, useState } from "react";
 import { useHub } from "../context/HubContext.js";
 import { ApiClientError } from "../lib/api.js";
+import { stashDraft } from "../lib/draft.js";
 import { describeError } from "../lib/errors.js";
 
 export function LoadingSpinner({ message = "Cargando..." }: { message?: string }) {
@@ -112,7 +113,11 @@ export function ErrorBanner({
             {reconnect && (
               <button
                 type="button"
-                onClick={() => window.location.reload()}
+                onClick={() => {
+                  const body = document.getElementById("message-body");
+                  if (body instanceof HTMLTextAreaElement) stashDraft(auth.projectId, body.value);
+                  window.location.reload();
+                }}
                 className="px-3 py-2 rounded-lg border border-current text-xs font-medium"
               >
                 {auth.browserUser ? "Volver a iniciar sesión" : "Volver a conectar"}

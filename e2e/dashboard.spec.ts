@@ -1116,4 +1116,83 @@ test.describe("Accesibilidad 10.6: errores, foco y anuncios", () => {
     await expect(page.getByText("No se pudo actualizar.", { exact: false })).toHaveCount(0);
     await expect(page.getByText("src/stale.ts")).toBeVisible();
   });
+
+  test("en móvil la cabecera y la navegación dejan la mayor parte de la pantalla al contenido y se operan con teclado", async ({
+    page,
+  }) => {
+    const project = server.ctx.projectService.createProject("Móvil compacto", testUserId).project
+      .project_id;
+    // Mínimo de altura útil (main desde su borde superior) por tamaño de viewport.
+    for (const [width, height, minShare] of [
+      [360, 740, 0.7],
+      [320, 568, 0.6],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await connectUi(page, project, `mobile-${width}`);
+      const metrics = await page.evaluate(() => ({
+        mainTop: document.getElementById("main-content")?.getBoundingClientRect().top ?? 0,
+        sidebar: document.querySelector(".workspace-sidebar")?.getBoundingClientRect().height ?? 0,
+        header: document.querySelector(".workspace-header")?.getBoundingClientRect().height ?? 0,
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+        tabs: ["messages", "agents", "locks", "members"].map(
+          (id) =>
+            document.querySelector(`[data-testid="tab-${id}"]`)?.getBoundingClientRect().height ??
+            0,
+        ),
+      }));
+      console.log(
+        `móvil ${width}x${height}: main empieza en ${metrics.mainTop}px (barra ${metrics.sidebar}, cabecera ${metrics.header})`,
+      );
+      expect((height - metrics.mainTop) / height).toBeGreaterThanOrEqual(minShare);
+      expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth);
+      for (const tabHeight of metrics.tabs) expect(tabHeight).toBeGreaterThanOrEqual(44);
+    }
+
+    await connectUi(page, project, "mobile-keys");
+    await page.getByTestId("tab-messages").focus();
+    await page.keyboard.press("Tab");
+    await expect(page.getByTestId("tab-agents")).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("tab-agents")).toHaveAttribute("aria-current", "page");
+    await expect(page.getByTestId("tab-messages")).not.toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cada agente, su contexto");
+  });
+
+  test("el borrador sin enviar sobrevive a Volver a conectar y no queda en sessionStorage", async ({
+    page,
+  }) => {
+    const project = server.ctx.projectService.createProject("Borrador seguro", testUserId).project
+      .project_id;
+    const historyRoute = /\/v1\/projects\/[^/]+\/messages\/history/;
+    await connectUi(page, project, "draft-keeper");
+    await page.route(historyRoute, (route) =>
+      route.fulfill({
+        status: 401,
+        contentType: "application/json",
+        body: errorBody("UNAUTHENTICATED"),
+      }),
+    );
+    await page.locator("#message-body").fill("Borrador a medias");
+    await page.fill("#history-text", "sesion");
+    await page.getByRole("button", { name: "Aplicar filtros" }).click();
+    await expect(page.getByRole("alert")).toHaveAttribute("data-error-kind", "session");
+    await page.getByRole("button", { name: "Volver a conectar" }).click();
+    await page.unroute(historyRoute);
+
+    // La recarga vuelve al formulario de conexión; el borrador espera en sessionStorage.
+    await page.waitForSelector("#hub-url");
+    await page.fill("#hub-url", HUB_URL);
+    await page.fill("#auth-token", authToken);
+    await page.fill("#project-id", project);
+    await page.fill("#agent-id", "draft-keeper");
+    await page.click("button[type=submit]");
+    await expect(page.locator("#message-body")).toHaveValue("Borrador a medias");
+    expect(await page.evaluate(() => JSON.stringify({ ...sessionStorage }))).not.toContain(
+      "Borrador a medias",
+    );
+    expect(await page.evaluate(() => JSON.stringify({ ...localStorage }))).not.toContain(
+      "Borrador a medias",
+    );
+  });
 });

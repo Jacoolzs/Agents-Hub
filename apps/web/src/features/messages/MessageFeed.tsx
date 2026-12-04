@@ -1,11 +1,12 @@
 import type { Message, MessageHistoryFilters, MessagePriority } from "@agents-hub/shared";
 import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import type React from "react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Icon } from "../../components/Icon.js";
 import { EmptyState, ErrorBanner, useRetryAfter } from "../../components/States.js";
 import { useHub } from "../../context/HubContext.js";
 import { fetchMessageHistory, fetchTeamStatus, sendMessage } from "../../lib/api.js";
+import { clearDraft, readDraft } from "../../lib/draft.js";
 import { MessageReference } from "./MessageReference.js";
 
 function focusById(id: string) {
@@ -43,7 +44,12 @@ export function MessageFeed({ active = true }: { active?: boolean }) {
   const [newRecipients, setNewRecipients] = useState<string[]>([]);
   const [audience, setAudience] = useState<"public" | "private">("public");
   const [replyTo, setReplyTo] = useState<Message | null>(null);
-  const [newBody, setNewBody] = useState("");
+  // Borrador guardado antes de reautenticar; se lee aquí y se borra en el efecto (idempotente).
+  const [newBody, setNewBody] = useState(() => (auth ? readDraft(auth.projectId) : ""));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: sólo al montar
+  useEffect(() => {
+    if (auth) clearDraft(auth.projectId);
+  }, []);
   const [sent, setSent] = useState(false);
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [formError, setFormError] = useState<unknown | null>(null);
@@ -122,6 +128,7 @@ export function MessageFeed({ active = true }: { active?: boolean }) {
     },
     onSuccess: () => {
       setNewBody("");
+      if (auth) clearDraft(auth.projectId);
       setSent(true);
       setReplyTo(null);
       setFormError(null);

@@ -16,6 +16,24 @@ Cada avance, idea, decisión de diseño, bloqueo y solución debe registrarse aq
 
 ## Relevo vigente para el siguiente chat
 
+### Fase 10 cerrada e integración en main por PR — 2026-12-04
+
+**Estado.** El usuario pidió arreglar lo pendiente de 10.6, commitear, hacer push, abrir PR y cerrar la rama. `feat/phase-10-message-history` se integra en `main` mediante PR con **merge commit** (conserva los SHAs citados en esta bitácora y en CI) sólo tras CI verde del último commit; después se borra la rama local y remota. Si lees esto desde `main`, comprueba con `gh pr list --state merged --limit 1` y `git log main --merges -1`. `feat/easy-onboarding` NO se borra (contenido ya incluido en phase-10; pendiente decidir si eliminarla). `mcp-orlando.json` privado sin seguimiento, sin leer/stage.
+
+**Hecho en esta tarea (agente Sonnet, revisado por mí).**
+- A11Y-15 completo: sólo CSS dentro de `@media (max-width: 767px)` en `apps/web/src/index.css` (barra lateral y cabecera compactas). Contenido principal: 360x740 de ~59 % a 72,6 %; 320x568 a 64,3 %. Escritorio sin cambios.
+- Borrador preservado al reautenticar: `apps/web/src/lib/draft.ts` (sessionStorage por proyecto, sólo texto), guardado en `States.tsx` antes de `reload()`, restaurado una vez y borrado en `MessageFeed.tsx` (también al enviar). Límite: sólo si el compositor estaba montado; en conexión manual hay que reconectar al mismo proyecto en la pestaña.
+- 2 E2E nuevas en `e2e/dashboard.spec.ts` (layout móvil + teclado; borrador tras 401) y auditoría actualizada (A11Y-15 Corregido).
+- Con esto 10.6 queda corregido en sus 15 hallazgos; quedan como verificaciones no hechas: lector de pantalla real (NVDA), contraste, zoom 200/400 %, Firefox/WebKit.
+
+**Verificación.** CI 47443860884 de `cea527e` verde Windows/Ubuntu con 32/32 E2E. Local de este cambio: `pnpm check` exit0 (39 suites, 267 PASS/5 skip), `pnpm -r build` exit0, `CI=1 playwright test e2e/dashboard.spec.ts e2e/web-access.spec.ts` 21 PASS, `git diff --check` OK, sin listeners. CI del commit final y merge: ver PR.
+
+**Decisiones vigentes.** A2A: no pivotar (sólo posible alineación de modelo de datos). Stack TS/Fastify/SQLite/Vite se mantiene; Postgres sólo si Hub alojado (ADR-008). Excepción temporal GHSA-mrhx-c7xc-m3w5 (zod 3) en `pnpm-workspace.yaml` hasta migrar a zod 4. ADR-006/Docker/orquestación sin cambios.
+
+**Próxima tarea concreta (desde `main`).** 1) Crear rama nueva desde `main` actualizado para el siguiente incremento. 2) Prioridad propuesta: migración a zod 4 (retira la excepción del audit; 32 archivos, actualizar ADR-018), con `pnpm check`/build/26+ E2E/CI. 3) Después: reconciliación documental (`docs/ROADMAP.md` marcar fase 10 completa, `API_CONTRACT.md`, `COMPANION_DISTRIBUTION.md`, `acceptance/pilot.md`), 8.6 validación de payloads, piloto humano/Linux (fase 7), fase 11 operación/release. 4) Verificación con lector de pantalla cuando haya participación humana.
+
+## Archivo histórico — correcciones 10.6 (2026-12-04)
+
 ### Correcciones de accesibilidad 10.6 aplicadas — 2026-12-04
 
 **Estado.** Rama `feat/phase-10-message-history`. Base `4839d2b` con CI 47440614989 VERDE (Windows/Ubuntu: check, build, audit, paquete portable, 26/26 E2E). Esta tarea añade un commit con las correcciones 10.6 + bitácora; verificar su CI con `gh run list --branch feat/phase-10-message-history`. Sin PR ni merge a main. `mcp-orlando.json` privado sin leer/stage.
@@ -382,6 +400,9 @@ La especificación completa de propósito, arquitectura lógica, contrato de eve
 ---
 
 ## 📋 Entradas Cronológicas de la Bitácora
+
+### [2026-12-04] — A11Y-15 y borrador preservado; cierre de fase 10 por PR
+- CI 47443860884 de `cea527e` verde (32/32 E2E). Agente Sonnet completa A11Y-15 (CSS móvil) y preserva el borrador en sessionStorage al reautenticar; revisado y verificado en local (267 PASS, build, 21 E2E). Usuario pide push, PR y cerrar la rama: merge commit tras CI verde y borrado de la rama.
 
 ### [2026-12-04] — Correcciones de accesibilidad 10.6 por agente Sonnet, revisadas
 - CI 47440614989 de `4839d2b` verde en ambos SO (26/26 E2E). Agente Sonnet corrige 14/15 hallazgos (A11Y-15 parcial: layout móvil pendiente). Único cambio de servidor: CORS exposedHeaders. Revisado diff (clasificador, Retry-After, CORS, vitest workspace, role=log con aria-busy). Local: check 39 suites PASS, build PASS, 19 E2E dashboard/web-access PASS. Publicado en commit posterior; CI pendiente de confirmar.
