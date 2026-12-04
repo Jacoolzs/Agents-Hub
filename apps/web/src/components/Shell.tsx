@@ -186,12 +186,12 @@ export function Shell({ children }: ShellProps) {
           </div>
           <RecoveryPanel />
           <ErrorBanner
-            error={syncError}
-            onRetry={
+            error={
               syncError instanceof ApiClientError && syncError.code === "CURSOR_EXPIRED"
-                ? undefined
-                : () => void realtimeManager?.recoverMissedEvents()
+                ? null
+                : syncError
             }
+            onRetry={() => void realtimeManager?.recoverMissedEvents()}
           />
           <ErrorBanner error={logoutError} />
           {sections.map(

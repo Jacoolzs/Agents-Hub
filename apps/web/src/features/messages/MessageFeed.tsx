@@ -45,10 +45,10 @@ export function MessageFeed({ active = true }: { active?: boolean }) {
   const [audience, setAudience] = useState<"public" | "private">("public");
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   // Borrador guardado antes de reautenticar; se lee aquí y se borra en el efecto (idempotente).
-  const [newBody, setNewBody] = useState(() => (auth ? readDraft(auth.projectId) : ""));
+  const [newBody, setNewBody] = useState(() => (auth ? readDraft(auth) : ""));
   // biome-ignore lint/correctness/useExhaustiveDependencies: sólo al montar
   useEffect(() => {
-    if (auth) clearDraft(auth.projectId);
+    if (auth) clearDraft(auth);
   }, []);
   const [sent, setSent] = useState(false);
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
@@ -128,7 +128,7 @@ export function MessageFeed({ active = true }: { active?: boolean }) {
     },
     onSuccess: () => {
       setNewBody("");
-      if (auth) clearDraft(auth.projectId);
+      if (auth) clearDraft(auth);
       setSent(true);
       setReplyTo(null);
       setFormError(null);
