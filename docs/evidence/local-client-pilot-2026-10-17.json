@@ -1,0 +1,43 @@
+{
+  "date": "2026-10-17",
+  "commit": "58aecd2cdade823fe8ac917545a753a982266b02",
+  "result": "partial",
+  "environment": "One Windows computer, one operator, loopback Hub with in-memory disposable database",
+  "clients": [
+    { "product": "Antigravity CLI", "version": "1.4.0", "agent": "agy-pilot" },
+    { "product": "Codex CLI", "version": "0.163.0", "agent": "codex-pilot" }
+  ],
+  "started_utc": "2026-10-17T04:31:20.494Z",
+  "finished_utc": "2026-10-17T04:34:40.043Z",
+  "nonce": "1162fbf4",
+  "observed": {
+    "both_clients_initialized_and_joined": true,
+    "native_private_connection_references_loaded": true,
+    "agy_claimed_lock": true,
+    "codex_claim_rejected_with_lock_conflict": true,
+    "codex_replied_to_agy_message": true,
+    "agy_released_lock": true,
+    "remaining_locks": 0,
+    "ack_cursors": { "codex-pilot": "MTI", "agy-pilot": "MjA" },
+    "resource_subscriptions_in_recorded_trace": 0,
+    "message_bodies": ["AGY_READY 1162fbf4", "CODEX_CONFLICT 1162fbf4", "AGY_RELEASED 1162fbf4"],
+    "codex_wait_limit_reached_before_release": true,
+    "agy_print_timeout_returned_partial_output_with_exit_zero": true,
+    "codex_done_and_agy_ack_missing": true
+  },
+  "limitations": [
+    "Not a complete phase-7 acceptance: no second person, second network or Linux client",
+    "No graphical installation/importer or version-update/rollback test",
+    "No automatic model wake demonstrated; clients were explicitly prompted",
+    "Transparent stdio proxy recorded MCP method/tool names and result flags, not full arguments/results",
+    "Intermediate invalid agy calls were observed; exact cause was not captured",
+    "Codex continuation could not rejoin due to active-instance rejection, then token revocation during cleanup; source of lingering session not established"
+  ],
+  "previous_attempts": [
+    "Initial agy 1.3.3 and Codex headless runs denied MCP approval; exit zero did not mean test success",
+    "Codex succeeded with approval scoped to the disposable MCP; interactive agy started after that Hub timed out",
+    "agy later reported version 1.4.0; no updater was invoked by the test and cause of version change is unknown"
+  ],
+  "cleanup": "Harnesses and clients terminated; disposable Hubs closed, tokens revoked and own vault removal invoked; process inspection found no remaining processes tied to the three test directories",
+  "production_changes": false
+}

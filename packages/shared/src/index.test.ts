@@ -6,14 +6,18 @@ import {
   CursorSchema,
   EventEnvelopeSchema,
   MAX_MESSAGE_BODY_BYTES,
+  MessageHistoryPageSchema,
   MessageSchema,
   NormalizedWorkspacePathSchema,
   ProjectSchema,
   StatusReportSchema,
   UtcIsoDateSchema,
   UuidSchema,
+  createMessageHistoryFilterKey,
   decodeCursor,
+  decodeMessageHistoryCursor,
   encodeCursor,
+  encodeMessageHistoryCursor,
   generateId,
   nowUtc,
 } from "./index.js";
@@ -48,6 +52,37 @@ describe("Shared Contracts & Validation (Phase 1)", () => {
     it("returns null for invalid/malformed cursors", () => {
       expect(decodeCursor("invalid-base64---")).toBe(null);
       expect(decodeCursor(encodeCursor(-5))).toBe(null);
+    });
+
+    it("keeps history keyset cursors canonical and distinct from inbox cursors", () => {
+      const position = {
+        created_at: "2026-10-08T12:00:00.000Z",
+        message_id: generateId(),
+      };
+      const cursor = encodeMessageHistoryCursor(position);
+      expect(decodeMessageHistoryCursor(cursor)).toEqual(position);
+      expect(decodeMessageHistoryCursor(encodeCursor(42))).toBe(null);
+      expect(
+        MessageHistoryPageSchema.safeParse({
+          messages: [],
+          next_cursor: null,
+          has_more: false,
+        }).success,
+      ).toBe(true);
+
+      const filterKey = createMessageHistoryFilterKey({
+        text: "contract",
+        channel: "general",
+      });
+      const filteredCursor = encodeMessageHistoryCursor(position, filterKey);
+      expect(decodeMessageHistoryCursor(filteredCursor)).toEqual({
+        ...position,
+        filter_key: filterKey,
+      });
+      expect(createMessageHistoryFilterKey({ channel: "general", text: "contract" })).toBe(
+        filterKey,
+      );
+      expect(createMessageHistoryFilterKey({ text: "other" })).not.toBe(filterKey);
     });
   });
 

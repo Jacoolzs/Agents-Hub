@@ -41,6 +41,17 @@ describe("Hub Server Network & API (Phase 3)", () => {
       expect(res.headers["x-request-id"]).toBeDefined();
     });
 
+    it("exposes Retry-After and RateLimit-* headers to allowed cross-origin clients", async () => {
+      const res = await app.inject({
+        method: "GET",
+        url: "/health/live",
+        headers: { origin: "http://localhost:5173" },
+      });
+      const exposed = String(res.headers["access-control-expose-headers"]).toLowerCase();
+      expect(exposed).toContain("retry-after");
+      expect(exposed).toContain("ratelimit-reset");
+    });
+
     it("rejects unauthenticated requests to protected endpoints with 401", async () => {
       const res = await app.inject({
         method: "POST",

@@ -2,9 +2,20 @@ import type {
   AgentSession,
   Membership,
   Message,
+  MessageHistoryFilters,
+  MessageHistoryPage,
   Project,
   StatusReport,
   WorkspaceLock,
+} from "@agents-hub/shared";
+import {
+  type InboxRecovery,
+  InboxRecoverySchema,
+  MessageHistoryPageSchema,
+  MessageSchema,
+  WebLoginProjectsSchema,
+  WebSessionSchema,
+  WorkspaceLockSchema,
 } from "@agents-hub/shared";
 import type { InboxResponse, TeamStatusData } from "../types/index.js";
 
@@ -15,6 +26,7 @@ export class ApiClientError extends Error {
     public readonly statusCode: number,
     public readonly requestId?: string,
     public readonly details?: Record<string, unknown>,
+    public readonly retryAfterSeconds?: number,
   ) {
     super(message);
     this.name = "ApiClientError";
@@ -39,7 +51,16 @@ async function handleResponse<T>(res: Response): Promise<T> {
       // response wasn't JSON
     }
 
-    throw new ApiClientError(errCode, errMsg, res.status, requestId, details);
+    // Retry-After sólo es legible entre orígenes si el Hub lo expone (CORS exposedHeaders).
+    const retryAfter = Number.parseInt(res.headers.get("retry-after") ?? "", 10);
+    throw new ApiClientError(
+      errCode,
+      errMsg,
+      res.status,
+      requestId,
+      details,
+      retryAfter > 0 ? retryAfter : undefined,
+    );
   }
 
   const json = await res.json();
@@ -49,9 +70,73 @@ async function handleResponse<T>(res: Response): Promise<T> {
 function makeHeaders(token: string): HeadersInit {
   return {
     "Content-Type": "application/json",
-    Authorization: `Bearer ${token}`,
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
     "x-request-id": crypto.randomUUID(),
   };
+}
+
+export async function webSession(action: "session" | "entry" | "entry/preview", secret?: string) {
+  const response = await fetch(`/v1/web/${action}`, {
+    method: action === "session" ? "GET" : "POST",
+    credentials: "same-origin",
+    redirect: "error",
+    cache: "no-store",
+    headers: makeHeaders(""),
+    ...(secret === undefined ? {} : { body: JSON.stringify({ secret }) }),
+    signal: AbortSignal.timeout(10000),
+  });
+  if (
+    action === "session" &&
+    response.ok &&
+    !response.headers.get("content-type")?.includes("application/json")
+  )
+    throw new ApiClientError(
+      "UNSUPPORTED_WEB_ACCESS",
+      "Este servidor no ofrece acceso humano. Usa la conexión manual.",
+      404,
+    );
+  return WebSessionSchema.parse(await handleResponse(response));
+}
+
+export async function webLogout() {
+  await handleResponse(
+    await fetch("/v1/web/logout", {
+      method: "POST",
+      credentials: "same-origin",
+      redirect: "error",
+      headers: makeHeaders(""),
+      body: "{}",
+      signal: AbortSignal.timeout(10000),
+    }),
+  );
+}
+export async function webAccount(password: string) {
+  await handleResponse(
+    await fetch("/v1/web/account", {
+      method: "POST",
+      credentials: "same-origin",
+      redirect: "error",
+      cache: "no-store",
+      headers: makeHeaders(""),
+      body: JSON.stringify({ password }),
+      signal: AbortSignal.timeout(15000),
+    }),
+  );
+}
+export async function webLogin(username: string, password: string, projectId?: string) {
+  const data = await handleResponse<unknown>(
+    await fetch("/v1/web/login", {
+      method: "POST",
+      credentials: "same-origin",
+      redirect: "error",
+      cache: "no-store",
+      headers: makeHeaders(""),
+      body: JSON.stringify({ username, password, ...(projectId ? { project_id: projectId } : {}) }),
+      signal: AbortSignal.timeout(15000),
+    }),
+  );
+  const projects = WebLoginProjectsSchema.safeParse(data);
+  return projects.success ? projects.data : WebSessionSchema.parse(data);
 }
 
 export async function heartbeatSession(
@@ -133,11 +218,12 @@ export async function joinSession(
   token: string,
   projectId: string,
   agentId: string,
+  instanceId = crypto.randomUUID(),
 ): Promise<AgentSession> {
   const res = await fetch(`${baseUrl}/v1/projects/${encodeURIComponent(projectId)}/sessions`, {
     method: "POST",
     headers: makeHeaders(token),
-    body: JSON.stringify({ agent_id: agentId }),
+    body: JSON.stringify({ agent_id: agentId, instance_id: instanceId }),
   });
   return handleResponse<AgentSession>(res);
 }
@@ -186,13 +272,32 @@ export async function ackInbox(
   projectId: string,
   sessionId: string,
   cursor: string,
+  acceptHistoryGap = false,
 ): Promise<{ status: string; cursor: string }> {
   const res = await fetch(`${baseUrl}/v1/projects/${encodeURIComponent(projectId)}/inbox/ack`, {
     method: "POST",
     headers: makeHeaders(token),
-    body: JSON.stringify({ session_id: sessionId, cursor }),
+    body: JSON.stringify({
+      session_id: sessionId,
+      cursor,
+      ...(acceptHistoryGap ? { accept_history_gap: true } : {}),
+    }),
   });
   return handleResponse<{ status: string; cursor: string }>(res);
+}
+
+export async function fetchInboxRecovery(
+  baseUrl: string,
+  token: string,
+  projectId: string,
+  sessionId: string,
+): Promise<InboxRecovery> {
+  const data = await membershipRequest<unknown>(
+    baseUrl,
+    token,
+    `/v1/projects/${encodeURIComponent(projectId)}/inbox/recovery?session_id=${encodeURIComponent(sessionId)}`,
+  );
+  return InboxRecoverySchema.parse(data);
 }
 
 export async function sendMessage(
@@ -206,6 +311,7 @@ export async function sendMessage(
     recipient_agent_ids?: string[] | undefined;
     priority?: ("low" | "normal" | "high" | "urgent") | undefined;
     correlation_id?: string | undefined;
+    reply_to_message_id?: string | undefined;
   },
 ): Promise<Message> {
   const res = await fetch(`${baseUrl}/v1/projects/${encodeURIComponent(projectId)}/messages`, {
@@ -216,7 +322,52 @@ export async function sendMessage(
       ...payload,
     }),
   });
-  return handleResponse<Message>(res);
+  return MessageSchema.parse(await handleResponse<unknown>(res));
+}
+
+export async function fetchMessageById(
+  baseUrl: string,
+  token: string,
+  projectId: string,
+  sessionId: string,
+  messageId: string,
+): Promise<Message> {
+  const res = await fetch(
+    `${baseUrl}/v1/projects/${encodeURIComponent(projectId)}/messages/${encodeURIComponent(messageId)}?session_id=${encodeURIComponent(sessionId)}`,
+    { headers: makeHeaders(token) },
+  );
+  return MessageSchema.parse(await handleResponse<unknown>(res));
+}
+
+export async function fetchMessageHistory(
+  baseUrl: string,
+  token: string,
+  projectId: string,
+  sessionId: string,
+  options: MessageHistoryFilters & { before?: string | undefined; limit?: number | undefined } = {},
+): Promise<MessageHistoryPage> {
+  const params = new URLSearchParams({
+    session_id: sessionId,
+    limit: String(options.limit ?? 50),
+  });
+  for (const key of [
+    "before",
+    "text",
+    "channel",
+    "sender",
+    "recipient",
+    "from",
+    "to",
+    "thread",
+  ] as const) {
+    const value = options[key];
+    if (value !== undefined) params.set(key, String(value));
+  }
+  const res = await fetch(
+    `${baseUrl}/v1/projects/${encodeURIComponent(projectId)}/messages/history?${params.toString()}`,
+    { headers: makeHeaders(token) },
+  );
+  return MessageHistoryPageSchema.parse(await handleResponse<unknown>(res));
 }
 
 export async function reportStatus(
@@ -292,6 +443,30 @@ export async function releaseLock(
     },
   );
   return handleResponse<{ released: string[] }>(res);
+}
+
+export async function renewLock(
+  baseUrl: string,
+  token: string,
+  projectId: string,
+  sessionId: string,
+  lockId: string,
+  ttlSeconds: number,
+  idempotencyKey: string = crypto.randomUUID(),
+): Promise<WorkspaceLock> {
+  const res = await fetch(
+    `${baseUrl}/v1/projects/${encodeURIComponent(projectId)}/locks/${encodeURIComponent(lockId)}/renew`,
+    {
+      method: "POST",
+      headers: makeHeaders(token),
+      body: JSON.stringify({
+        session_id: sessionId,
+        ttl_seconds: ttlSeconds,
+        idempotency_key: idempotencyKey,
+      }),
+    },
+  );
+  return WorkspaceLockSchema.parse(await handleResponse<unknown>(res));
 }
 
 export async function fetchLocks(

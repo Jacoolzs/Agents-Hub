@@ -14,6 +14,8 @@ export interface AuthSessionConfig {
   projectName?: string;
   sessionId: string;
   agentId: string;
+  userId: string;
+  browserUser?: string;
 }
 
 export type ConnectionStatus =
@@ -24,6 +26,11 @@ export type ConnectionStatus =
   | "error";
 
 export interface TeamStatusData {
+  known_agents?: Array<{
+    agent_id: string;
+    status: "active" | "idle" | "disconnected";
+    last_seen_at?: string;
+  }>;
   active_agents: AgentSession[];
   locks: WorkspaceLock[];
   statuses: StatusReport[];

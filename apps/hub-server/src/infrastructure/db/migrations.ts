@@ -156,4 +156,65 @@ export const MIGRATIONS = [
     CREATE INDEX idx_messages_retention ON messages(created_at);
   `,
   },
+  {
+    version: 4,
+    sql: `ALTER TABLE project_sequences ADD COLUMN retained_after INTEGER NOT NULL DEFAULT 0;
+    WITH ordered AS (
+      SELECT project_id, sequence, LAG(sequence, 1, 0) OVER (PARTITION BY project_id ORDER BY sequence) AS previous
+      FROM events
+    )
+    UPDATE project_sequences SET retained_after = CASE
+      WHEN COALESCE((SELECT MAX(sequence) FROM events WHERE events.project_id = project_sequences.project_id), 0) < sequence
+      THEN sequence
+      ELSE COALESCE((SELECT MAX(sequence - 1) FROM ordered WHERE ordered.project_id = project_sequences.project_id AND sequence > previous + 1), 0)
+    END;`,
+  },
+  {
+    version: 5,
+    sql: "ALTER TABLE agent_sessions ADD COLUMN instance_id TEXT;",
+  },
+  {
+    version: 6,
+    sql: "CREATE INDEX idx_messages_history ON messages(project_id, created_at DESC, message_id DESC);",
+  },
+  {
+    version: 7,
+    sql: `ALTER TABLE messages ADD COLUMN reply_to_message_id TEXT;
+    ALTER TABLE messages ADD COLUMN thread_id TEXT;
+    CREATE INDEX idx_messages_thread ON messages(project_id, thread_id, created_at DESC, message_id DESC);`,
+  },
+  {
+    version: 8,
+    sql: `CREATE TABLE web_entries (
+      entry_id TEXT PRIMARY KEY, secret_hash TEXT NOT NULL UNIQUE,
+      user_id TEXT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+      project_id TEXT NOT NULL REFERENCES projects(project_id) ON DELETE CASCADE,
+      expires_at TEXT NOT NULL, created_at TEXT NOT NULL,
+      consumed_at TEXT, revoked_at TEXT
+    );
+    CREATE INDEX idx_web_entries_expiry ON web_entries(expires_at);`,
+  },
+  {
+    version: 9,
+    sql: "ALTER TABLE web_entries ADD COLUMN pending_role TEXT CHECK(pending_role IN ('reader', 'collaborator', 'maintainer'));",
+  },
+  {
+    version: 10,
+    sql: `CREATE TABLE web_accounts (
+      user_id TEXT PRIMARY KEY REFERENCES users(user_id) ON DELETE CASCADE,
+      salt TEXT NOT NULL, password_hash TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );`,
+  },
+  {
+    version: 11,
+    sql: `CREATE TABLE device_requests (
+      request_id TEXT PRIMARY KEY, label TEXT NOT NULL, secret_hash TEXT NOT NULL UNIQUE,
+      expires_at TEXT NOT NULL, created_at TEXT NOT NULL, approved_at TEXT, consumed_at TEXT,
+      user_id TEXT REFERENCES users(user_id) ON DELETE CASCADE,
+      project_id TEXT REFERENCES projects(project_id) ON DELETE CASCADE,
+      token_id TEXT UNIQUE REFERENCES auth_tokens(token_id) ON DELETE CASCADE
+    );
+    CREATE INDEX idx_device_requests_expiry ON device_requests(expires_at);`,
+  },
 ];

@@ -13,14 +13,47 @@ jobs:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
         with:
-          version: 10
+          version: 12.10.1
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+      - name: Native Secret Service in isolated Linux desktop session
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libsecret-tools gnome-keyring dbus-x11
+          credential_test_root=$(mktemp -d)
+          export AGENTS_HUB_TEST_KEYRING_ROOT="$credential_test_root"
+          trap 'rm -rf -- "$credential_test_root"' EXIT
+          dbus-run-session -- bash -euc '
+            export HOME="$AGENTS_HUB_TEST_KEYRING_ROOT"
+            export XDG_DATA_HOME="$HOME/data" XDG_CONFIG_HOME="$HOME/config" XDG_RUNTIME_DIR="$HOME/runtime"
+            mkdir -m 700 -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_RUNTIME_DIR"
+            printf "%s" "synthetic-ci-keyring-password" | gnome-keyring-daemon --foreground --unlock --components=secrets > "$HOME/keyring.log" 2>&1 &
+            keyring_test_pid=$!
+            trap "kill $keyring_test_pid 2>/dev/null || true; wait $keyring_test_pid 2>/dev/null || true" EXIT
+            keyring_ready=0
+            for attempt in $(seq 1 50); do
+              reply=$(dbus-send --session --dest=org.freedesktop.DBus --type=method_call --print-reply /org/freedesktop/DBus org.freedesktop.DBus.NameHasOwner string:org.freedesktop.secrets)
+              case "$reply" in *"boolean true"*) keyring_ready=1; break;; esac
+              sleep 0.1
+            done
+            test "$keyring_ready" = 1
+            export AGENTS_HUB_TEST_ISOLATED_KEYRING=1
+            pnpm exec vitest run packages/config/src/secret-store.test.ts packages/config/src/local-connection.test.ts apps/hub-server/src/local-connection.test.ts apps/hub-server/src/local/connection-assistant.test.ts --maxWorkers=1 --minWorkers=1
+          '
       - run: pnpm -r build
       - run: pnpm audit --prod
+      - name: Build private portable preview
+        shell: bash
+        env:
+          AGENTS_HUB_PORTABLE_ARTIFACT: ${{ runner.temp }}/Agents-Hub preview
+        run: pnpm package:companion --output "$AGENTS_HUB_PORTABLE_ARTIFACT"
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
+        env:
+          AGENTS_HUB_PORTABLE_ARTIFACT: ${{ runner.temp }}/Agents-Hub preview

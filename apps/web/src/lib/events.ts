@@ -1,7 +1,7 @@
 import type { EventEnvelope } from "@agents-hub/shared";
 import { decodeCursor } from "@agents-hub/shared";
 import type { ConnectionStatus } from "../types/index.js";
-import { ackInbox, createWsTicket, fetchInbox } from "./api.js";
+import { ApiClientError, ackInbox, createWsTicket, fetchInbox } from "./api.js";
 
 export type EventListener = (event: EventEnvelope) => void;
 export type StatusListener = (status: ConnectionStatus) => void;
@@ -29,6 +29,24 @@ export class RealtimeManager {
   private deliveredSequence = 0;
   private recoveryTimeout: ReturnType<typeof setTimeout> | null = null;
   private errorListeners = new Set<(error: unknown | null) => void>();
+  private historyUnavailable = false;
+  private retryNotBefore = 0;
+
+  public async acceptHistoryGap(cursor: string): Promise<void> {
+    if (!this.historyUnavailable || this.isDestroyed) return;
+    const ack = await ackInbox(
+      this.config.baseUrl,
+      this.config.token,
+      this.config.projectId,
+      this.config.sessionId,
+      cursor,
+      true,
+    );
+    if (this.isDestroyed) return;
+    this.setLastCursor(ack.cursor);
+    this.historyUnavailable = false;
+    await this.recoverMissedEvents();
+  }
 
   public onRecoveryError(listener: (error: unknown | null) => void): () => void {
     this.errorListeners.add(listener);
@@ -57,6 +75,7 @@ export class RealtimeManager {
       this.lastCursor = null;
       this.lastSequence = 0;
       this.deliveredSequence = 0;
+      this.historyUnavailable = false;
       this.reconnectAttempts = 0;
       void this.connect();
     }
@@ -214,7 +233,9 @@ export class RealtimeManager {
   }
 
   public async recoverMissedEvents(): Promise<void> {
-    if (this.isDestroyed) return;
+    if (this.isDestroyed || this.historyUnavailable) return;
+    // 429 con Retry-After: el temporizador de drainInbox reintenta al vencer; no insistir antes.
+    if (Date.now() < this.retryNotBefore) return;
     this.recoverAgain = true;
     if (this.recovery) return this.recovery;
     this.recovery = this.drainInbox();
@@ -258,15 +279,27 @@ export class RealtimeManager {
           hasMore = inbox.has_more;
         }
       }
+      this.retryNotBefore = 0;
       for (const listener of this.errorListeners) listener(null);
     } catch (error) {
       if (this.isDestroyed) return;
+      if (error instanceof ApiClientError && error.code === "CURSOR_EXPIRED")
+        this.historyUnavailable = true;
       for (const listener of this.errorListeners) listener(error);
-      if (!this.recoveryTimeout)
+      // shortcut: tope de 300 s a Retry-After, por si el Hub devuelve un valor absurdo.
+      const retryAfter = error instanceof ApiClientError ? error.retryAfterSeconds : undefined;
+      const wait = retryAfter ? Math.min(retryAfter, 300) * 1000 : 2000;
+      if (retryAfter) {
+        this.retryNotBefore = Date.now() + wait;
+        if (this.recoveryTimeout) clearTimeout(this.recoveryTimeout);
+        this.recoveryTimeout = null;
+      }
+      if (!this.historyUnavailable && !this.recoveryTimeout)
         this.recoveryTimeout = setTimeout(() => {
           this.recoveryTimeout = null;
+          this.retryNotBefore = 0;
           void this.recoverMissedEvents();
-        }, 2000);
+        }, wait);
     }
   }
 
