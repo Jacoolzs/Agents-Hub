@@ -1,6 +1,7 @@
 import type { WebSession } from "@agents-hub/shared";
 import { useEffect, useRef, useState } from "react";
-import { ApiClientError, webLogin } from "../../lib/api.js";
+import { webLogin } from "../../lib/api.js";
+import { describeError } from "../../lib/errors.js";
 import { ConnectView } from "./ConnectView.js";
 
 export function WebLoginForm({ onLogin }: { onLogin: (profile: WebSession) => Promise<void> }) {
@@ -12,9 +13,14 @@ export function WebLoginForm({ onLogin }: { onLogin: (profile: WebSession) => Pr
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const projectSelect = useRef<HTMLSelectElement>(null);
+  const alertRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (projects.length) projectSelect.current?.focus();
   }, [projects]);
+  // Si el campo enfocado se deshabilitó durante el envío, el foco cayó a body: llevarlo al aviso.
+  useEffect(() => {
+    if (error && document.activeElement === document.body) alertRef.current?.focus();
+  }, [error]);
   return (
     <div className="web-entry-layout">
       <a className="skip-link" href="#login-main">
@@ -45,15 +51,16 @@ export function WebLoginForm({ onLogin }: { onLogin: (profile: WebSession) => Pr
                 setPassword("");
                 await onLogin(result);
               })
-              .catch((e: unknown) =>
+              .catch((e: unknown) => {
+                const info = describeError(e);
+                // Red, servidor y cuota tienen texto propio; 401/403 conservan el mensaje del Hub
+                // (p. ej. "Usuario o contraseña incorrectos").
                 setError(
-                  e instanceof ApiClientError && e.code === "RATE_LIMITED"
-                    ? "Demasiados intentos o el Hub está ocupado. Espera unos minutos y vuelve a intentarlo."
-                    : e instanceof Error
-                      ? e.message.replace(/^\[[A-Z_]+\]\s*/, "")
-                      : "No se pudo entrar. Comprueba que el Hub siga disponible.",
-                ),
-              )
+                  ["network", "server", "rate"].includes(info.kind)
+                    ? `${info.title}. ${info.hint}`
+                    : (info.detail ?? info.title),
+                );
+              })
               .finally(() => setBusy(false));
           }}
         >
@@ -64,7 +71,7 @@ export function WebLoginForm({ onLogin }: { onLogin: (profile: WebSession) => Pr
             value={username}
             maxLength={80}
             required
-            disabled={busy}
+            readOnly={busy}
             onChange={(e) => {
               setUsername(e.target.value);
               setProjects([]);
@@ -79,7 +86,7 @@ export function WebLoginForm({ onLogin }: { onLogin: (profile: WebSession) => Pr
             value={password}
             maxLength={256}
             required
-            disabled={busy}
+            readOnly={busy}
             onChange={(e) => {
               setPassword(e.target.value);
               setProjects([]);
@@ -109,6 +116,8 @@ export function WebLoginForm({ onLogin }: { onLogin: (profile: WebSession) => Pr
           )}
           {error && (
             <p
+              ref={alertRef}
+              tabIndex={-1}
               role="alert"
               className="p-4 my-4 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 text-sm"
             >

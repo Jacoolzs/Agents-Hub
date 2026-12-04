@@ -313,3 +313,48 @@ test("entrada gráfica confirma identidad, reanuda por cookie y cierra sólo la 
     await context.close();
   }
 });
+
+test("el login distingue red, servidor, cuota y credenciales sin perder el foco", async ({
+  page,
+}) => {
+  await page.goto(portal);
+  await expect(page.getByRole("heading", { name: "Vuelve a tu Hub" })).toBeVisible();
+  const password = page.getByLabel("Contraseña", { exact: true });
+  await page.getByLabel("Usuario", { exact: true }).fill("alguien");
+  await password.fill("una contraseña cualquiera");
+  const alert = page.getByRole("alert");
+  const attempt = async (
+    answer: "network" | { status: number; headers?: Record<string, string> },
+  ) => {
+    await page.route("**/v1/web/login", (route) =>
+      answer === "network"
+        ? route.abort("failed")
+        : route.fulfill({
+            status: answer.status,
+            contentType: "application/json",
+            headers: answer.headers ?? {},
+            body: JSON.stringify({
+              error: {
+                code: answer.status === 429 ? "RATE_LIMITED" : "INTERNAL_ERROR",
+                message: "Request failed",
+              },
+            }),
+          }),
+    );
+    await password.focus();
+    await page.keyboard.press("Enter");
+    await expect(alert).toBeVisible();
+    await expect(password).toBeFocused();
+    await page.unroute("**/v1/web/login");
+  };
+
+  await attempt("network");
+  await expect(alert).toContainText("Sin conexión con el Hub");
+  await expect(alert).not.toContainText("Failed to fetch");
+  await attempt({ status: 500 });
+  await expect(alert).toContainText("El Hub tuvo un problema");
+  await expect(alert).not.toContainText("Request failed");
+  await attempt({ status: 429, headers: { "retry-after": "60" } });
+  await expect(alert).toContainText("Límite de peticiones alcanzado");
+  await expect(alert).toContainText("Espera 60 s");
+});

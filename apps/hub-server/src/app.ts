@@ -203,6 +203,8 @@ export function buildApp(
   void app.register(fastifyCors, {
     origin: corsOrigins,
     credentials: !corsOrigins.includes("*"),
+    // Sin esto el panel web, en otro origen, no puede leer Retry-After de los 429.
+    exposedHeaders: ["Retry-After", "RateLimit-Limit", "RateLimit-Remaining", "RateLimit-Reset"],
   });
 
   // WebSocket

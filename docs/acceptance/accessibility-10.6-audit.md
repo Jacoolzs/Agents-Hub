@@ -198,3 +198,33 @@ El servidor de vista previa (Vite, puerto 5199) y el Hub en memoria (puerto 8791
 - **Verificados en navegador**: A11Y-01, 03, 05, 06, 07 (foco y mensajes), 08, 09, 11, 12, 13, 15 (medidas) y todo lo de la sección 4 salvo lo indicado.
 - **Sólo lectura de código / sospecha**: A11Y-14; la imposibilidad de leer `Retry-After` entre orígenes (A11Y-02, falta `exposedHeaders` en `app.ts:203-206`); el efecto sobre el botón "Reclamar Lock" por teclado (A11Y-06, última línea); el comportamiento con lectores de pantalla (A11Y-05, 10).
 - **Simulado**: las respuestas 401/403/429/500/410 y las caídas de red; los códigos y la forma del cuerpo siguen el contrato real, pero los textos de los mensajes son inventados.
+
+## 8. Correcciones
+
+Fecha: 2026-12-04. Mismo árbol de trabajo (rama `feat/phase-10-message-history`), sin commit. Estado por hallazgo; "E2E-dash" = `e2e/dashboard.spec.ts`, "E2E-web" = `e2e/web-access.spec.ts`, "Vitest" = `apps/web/src/lib/errors.test.ts`.
+
+Cambio de servidor (único permitido): `apps/hub-server/src/app.ts` registra CORS con `exposedHeaders: Retry-After, RateLimit-Limit, RateLimit-Remaining, RateLimit-Reset`; sin ello el panel, en otro origen, no podía leer `Retry-After`. Prueba: `apps/hub-server/src/app.test.ts` ("exposes Retry-After and RateLimit-* headers...") y, en navegador real, el primer bloque de la prueba 429 de E2E-dash (lee `ratelimit-limit` entre orígenes).
+
+| ID | Estado | Archivos cambiados | Prueba que lo cubre |
+|---|---|---|---|
+| A11Y-01 | Corregido | `lib/errors.ts` (clasificador nuevo), `lib/api.ts`, `components/States.tsx` (`ErrorBanner`: título/pista en español por clase, sin `[CODIGO]` duplicado, acciones Reintentar / Volver a iniciar sesión o conectar), `features/auth/WebLoginForm.tsx` | Vitest (clasificación y prefijo); E2E-dash "los errores del historial se distinguen por tipo..." (5xx, 403, red, 401 con su acción y sin reintento en 403); E2E-web login |
+| A11Y-02 | Corregido | `lib/api.ts` (lee `Retry-After`), `lib/events.ts` (no sondea ni reintenta el inbox antes de tiempo; tope 300 s), `components/States.tsx` (`useRetryAfter`, cuenta atrás en "Reintentar en N s"), `features/messages/MessageFeed.tsx` (Enviar deshabilitado mientras dura), `apps/hub-server/src/app.ts` | E2E-dash "429 con Retry-After..." (1 sola petición POST, botón bloqueado hasta vencer) y "429 del inbox..." (1 sola petición en 3 s con `Retry-After: 4`, recuperación automática); `app.test.ts` |
+| A11Y-03 | Corregido | `features/messages/MessageFeed.tsx` (estado "No se pudo cargar el historial" en lugar del vacío, banner con Reintentar) | E2E-dash "los errores del historial..." |
+| A11Y-04 | Corregido | `components/Shell.tsx` (aviso global de `syncError` con Reintentar; se quita de `MessageFeed`) | E2E-dash "429 del inbox..." (alerta visible en la pestaña Equipo); el de `CURSOR_EXPIRED` sigue cubierto por "historial vencido..." |
+| A11Y-05 | Corregido | `features/messages/MessageFeed.tsx` (`role="log"` con el nombre existente) | E2E-dash "el foco llega a un destino lógico..." (`getByRole("log")` contiene el mensaje entrante). No probado con lector de pantalla real |
+| A11Y-06 | Corregido | `MessageFeed.tsx` (Enviar, Limpiar filtros, Cancelar respuesta), `components/RecoveryPanel.tsx` (Revisar estado actual y Aceptar), `LocksPanel.tsx` y `AgentsPanel.tsx` (formularios) | E2E-dash "el foco llega a un destino lógico..." y "historial vencido..." (aserciones nuevas de foco) |
+| A11Y-07 | Corregido | `features/auth/WebLoginForm.tsx` (campos `readOnly` en vez de `disabled`; foco al aviso si cayó a `body`; mensajes propios para red, servidor y cuota con el tiempo de `Retry-After`) | E2E-web "el login distingue red, servidor, cuota..." (el foco permanece en la contraseña); `web-invitation.spec.ts` sigue verde (401 con mensaje del Hub) |
+| A11Y-08 | Corregido | `features/locks/LocksPanel.tsx` (conserva la lista, aviso de obsolescencia, Reintentar) | E2E-dash "un fallo al refrescar los locks..." |
+| A11Y-09 | Corregido | `MessageFeed.tsx` (sin `aria-label` en "Buscar texto"); selectores `getByLabel("Filtro texto")` de E2E-dash actualizados a "Buscar texto" | E2E-dash (pruebas de filtros existentes, ya actualizadas) |
+| A11Y-10 | Corregido | `LocksPanel.tsx` ("Lock reclamado."), `AgentsPanel.tsx` ("Estado publicado.") como `<output>` | E2E-dash "el foco llega a un destino lógico..." |
+| A11Y-11 | Corregido | `LocksPanel.tsx` (tarjeta `article` con nombre; "Renovar Ns lock de <rutas>", "Liberar lock de <rutas>") | E2E-dash (selector de renovación actualizado; "Liberar lock de src/a11y/focus.ts" y artículo del lock) |
+| A11Y-12 | Corregido | `States.tsx` (`min-w-[44px]` en el cierre del aviso) | Sin prueba dedicada; verificado sólo por clase CSS |
+| A11Y-13 | Corregido | `Shell.tsx` (se quitan los `aria-controls`) | Sin prueba dedicada |
+| A11Y-14 | Corregido | `States.tsx` (`LoadingSpinner` como `<output>`, `EmptyState` con `h2`), `AgentsPanel.tsx` (concordancia "1 agente registrado") | E2E-dash "un fallo al refrescar los locks..." (estado "Cargando locks activos"); el resto sin prueba dedicada |
+| A11Y-15 | Parcial | `Shell.tsx` (al montar: scroll arriba y foco en `main`) | E2E-dash "el foco llega..." (`#main-content` enfocado tras conectar). **Pendiente**: la altura de cabecera + barra lateral en móvil (41-53 %) no se tocó, es un rediseño de CSS |
+
+Notas de alcance:
+- Un clasificador por `TypeError`/`TimeoutError`/`AbortError` trata cualquier `TypeError` como fallo de red; basta para los `fetch` actuales.
+- `role="log"` anuncia también la primera carga del historial (hasta 50 mensajes); mitigado en parte por `aria-busy` durante la carga, no medido con lector de pantalla.
+- "Volver a iniciar sesión / Volver a conectar" recarga la página: el acceso de portal se restablece con la cookie si sigue vigente; la conexión manual vuelve al formulario. Se pierden los borradores sin enviar.
+- `LocalControlView`, Miembros y Dispositivos no se modificaron salvo por heredar el nuevo `ErrorBanner`.

@@ -30,6 +30,7 @@ export class RealtimeManager {
   private recoveryTimeout: ReturnType<typeof setTimeout> | null = null;
   private errorListeners = new Set<(error: unknown | null) => void>();
   private historyUnavailable = false;
+  private retryNotBefore = 0;
 
   public async acceptHistoryGap(cursor: string): Promise<void> {
     if (!this.historyUnavailable || this.isDestroyed) return;
@@ -233,6 +234,8 @@ export class RealtimeManager {
 
   public async recoverMissedEvents(): Promise<void> {
     if (this.isDestroyed || this.historyUnavailable) return;
+    // 429 con Retry-After: el temporizador de drainInbox reintenta al vencer; no insistir antes.
+    if (Date.now() < this.retryNotBefore) return;
     this.recoverAgain = true;
     if (this.recovery) return this.recovery;
     this.recovery = this.drainInbox();
@@ -276,17 +279,27 @@ export class RealtimeManager {
           hasMore = inbox.has_more;
         }
       }
+      this.retryNotBefore = 0;
       for (const listener of this.errorListeners) listener(null);
     } catch (error) {
       if (this.isDestroyed) return;
       if (error instanceof ApiClientError && error.code === "CURSOR_EXPIRED")
         this.historyUnavailable = true;
       for (const listener of this.errorListeners) listener(error);
+      // shortcut: tope de 300 s a Retry-After, por si el Hub devuelve un valor absurdo.
+      const retryAfter = error instanceof ApiClientError ? error.retryAfterSeconds : undefined;
+      const wait = retryAfter ? Math.min(retryAfter, 300) * 1000 : 2000;
+      if (retryAfter) {
+        this.retryNotBefore = Date.now() + wait;
+        if (this.recoveryTimeout) clearTimeout(this.recoveryTimeout);
+        this.recoveryTimeout = null;
+      }
       if (!this.historyUnavailable && !this.recoveryTimeout)
         this.recoveryTimeout = setTimeout(() => {
           this.recoveryTimeout = null;
+          this.retryNotBefore = 0;
           void this.recoverMissedEvents();
-        }, 2000);
+        }, wait);
     }
   }
 

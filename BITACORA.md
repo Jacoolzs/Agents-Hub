@@ -16,6 +16,25 @@ Cada avance, idea, decisión de diseño, bloqueo y solución debe registrarse aq
 
 ## Relevo vigente para el siguiente chat
 
+### Correcciones de accesibilidad 10.6 aplicadas — 2026-12-04
+
+**Estado.** Rama `feat/phase-10-message-history`. Base `4839d2b` con CI 47440614989 VERDE (Windows/Ubuntu: check, build, audit, paquete portable, 26/26 E2E). Esta tarea añade un commit con las correcciones 10.6 + bitácora; verificar su CI con `gh run list --branch feat/phase-10-message-history`. Sin PR ni merge a main. `mcp-orlando.json` privado sin leer/stage.
+
+**Hecho.** Usuario pidió que un agente Sonnet corrigiera y que yo sólo orquestara/revisara y publicara si todo iba bien. Resultado del agente revisado:
+- 14 de 15 hallazgos corregidos (A11Y-01..14); A11Y-15 parcial (scroll arriba y foco a `main` al abrir panel; altura cabecera+barra lateral en móvil 41-53 % pendiente: rediseño CSS).
+- Clasificador `apps/web/src/lib/errors.ts` (+`errors.test.ts`): sesión/permiso/cuota/red/servidor con título y pista en español, sin prefijo `[CODE]` duplicado; `ErrorBanner` (`States.tsx`) con Reintentar o Volver a iniciar sesión (recarga la página: se pierden borradores sin enviar, aceptado por ser sesión inválida).
+- `Retry-After`: `api.ts` lo lee, `events.ts` no reintenta antes (tope 300 s, comentario `shortcut:`), Reintentar/Enviar con cuenta atrás. Único cambio de servidor: CORS `exposedHeaders` Retry-After/RateLimit-* en `apps/hub-server/src/app.ts` con prueba en `app.test.ts`.
+- `role="log"` + `aria-busy` en historial, foco a destinos lógicos, error de historial distinto de vacío, locks conservan lista ante fallo, aviso global de sincronización en `Shell.tsx`, confirmaciones con rol status, nombres contextuales de lock, botón de cerrar 44 px, sin `aria-controls` colgantes.
+- `vitest.workspace.ts` incluye `apps/web`. E2E nuevas: 5 en `e2e/dashboard.spec.ts`, 1 en `e2e/web-access.spec.ts`; selectores existentes actualizados por cambio de nombres accesibles, ninguna aserción eliminada. Sección 8 "Correcciones" en `docs/acceptance/accessibility-10.6-audit.md`.
+
+**Verificación.** Del agente: check 267 PASS/5 skip; build; dashboard+web-access 19 PASS; web-invitation+device-pairing 2 PASS; sin procesos residuales. Repetido por mí en local: `pnpm check` exit0 (39 suites), `pnpm -r build` exit0, `CI=1 playwright test e2e/dashboard.spec.ts e2e/web-access.spec.ts` 19 PASS, `git diff --check` OK. Paquete portable + 26 E2E completas sólo en CI del nuevo SHA.
+
+**Riesgos y límites.** Sin lector de pantalla real, contraste ni zoom 200/400 %; sin Firefox/WebKit. A11Y-12/13 y casi todo A11Y-14 sin prueba dedicada. Errores 401/403/5xx/red simulados con `page.route`.
+
+**Próxima tarea concreta.** 1) Confirmar CI verde del commit de correcciones; si falla, `gh run view <id> --log-failed`. 2) Decidir cierre 10.6: A11Y-15 (layout móvil) y verificación con lector de pantalla (NVDA) como pendientes explícitos o tarea propia. 3) Abrir PR `feat/phase-10-message-history` → `main` (requiere decisión del usuario; 50+ commits). 4) Migración zod 4 (retira excepción GHSA-mrhx-c7xc-m3w5), piloto humano/Linux, 8.6, reconciliación documental (ROADMAP/API_CONTRACT/COMPANION_DISTRIBUTION), fase 11. Decisiones vigentes del relevo inferior (A2A no pivot, stack, ADR-006/Docker) sin cambios.
+
+## Archivo histórico — auditoría 10.6 y dependencias (2026-12-04)
+
 ### Auditoría 10.6 entregada y dependencias vulnerables corregidas — 2026-12-04
 
 **Estado.** Rama `feat/phase-10-message-history`; ambas ramas publicadas hoy (phase-10 desde `70b03f9`, easy-onboarding `fe74be5`). Esta tarea añade dos commits: actualización de dependencias por seguridad y auditoría 10.6 + bitácora. Verificar CI del SHA final con `gh run list --branch feat/phase-10-message-history`. Sin PR ni merge a main. `mcp-orlando.json` privado sin seguimiento, sin leer/stage.
@@ -363,6 +382,9 @@ La especificación completa de propósito, arquitectura lógica, contrato de eve
 ---
 
 ## 📋 Entradas Cronológicas de la Bitácora
+
+### [2026-12-04] — Correcciones de accesibilidad 10.6 por agente Sonnet, revisadas
+- CI 47440614989 de `4839d2b` verde en ambos SO (26/26 E2E). Agente Sonnet corrige 14/15 hallazgos (A11Y-15 parcial: layout móvil pendiente). Único cambio de servidor: CORS exposedHeaders. Revisado diff (clasificador, Retry-After, CORS, vitest workspace, role=log con aria-busy). Local: check 39 suites PASS, build PASS, 19 E2E dashboard/web-access PASS. Publicado en commit posterior; CI pendiente de confirmar.
 
 ### [2026-12-04] — Dependencias vulnerables actualizadas y auditoría 10.6 entregada
 - CI tras push falló sólo por `pnpm audit` (24 avisos nuevos). Actualizadas dentro de rangos cross-spawn, ws (pin 8.23.1), fastify, @fastify/websocket 11.3.8, body-parser, qs, hono, fast-uri, ip-address. Incompatibilidad `injectWS` 11.3.3 + ws 8.23 (versión numérica → 400) resuelta con 11.3.8.

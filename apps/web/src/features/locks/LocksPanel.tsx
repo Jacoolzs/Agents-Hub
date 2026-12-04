@@ -22,6 +22,7 @@ export function LocksPanel({ active = true }: { active?: boolean }) {
   const [ttlSeconds, setTtlSeconds] = useState(300);
   const [formError, setFormError] = useState<unknown | null>(null);
   const [now, setNow] = useState(() => Date.now());
+  const [notice, setNotice] = useState("");
 
   useEffect(() => {
     if (!active) return;
@@ -62,12 +63,15 @@ export function LocksPanel({ active = true }: { active?: boolean }) {
       setPathsInput("");
       setReason("");
       setFormError(null);
+      setNotice("Lock reclamado.");
       void queryClient.invalidateQueries({ queryKey: ["locks", auth?.projectId] });
       void queryClient.invalidateQueries({ queryKey: ["team-status", auth?.projectId] });
     },
     onError: (err) => {
       setFormError(err);
     },
+    // El botón se deshabilita al vaciar el formulario y pierde el foco: devolverlo al primer campo.
+    onSettled: () => requestAnimationFrame(() => document.getElementById("lock-paths")?.focus()),
   });
 
   const membershipQuery = useQuery({
@@ -126,6 +130,7 @@ export function LocksPanel({ active = true }: { active?: boolean }) {
   const handleClaim = (e: React.FormEvent) => {
     e.preventDefault();
     if (!pathsInput.trim() || !reason.trim()) return;
+    setNotice("");
     claimMutation.mutate();
   };
 
@@ -158,10 +163,19 @@ export function LocksPanel({ active = true }: { active?: boolean }) {
           <ErrorBanner error={renewMutation.error} onDismiss={() => renewMutation.reset()} />
         )}
 
+        {locksQuery.isError && locksQuery.data && (
+          <>
+            <p className="text-xs text-slate-600">
+              No se pudo actualizar. Mostrando la última lectura disponible.
+            </p>
+            <ErrorBanner error={locksQuery.error} onRetry={() => void locksQuery.refetch()} />
+          </>
+        )}
+
         {locksQuery.isLoading ? (
           <LoadingSpinner message="Cargando locks activos..." />
-        ) : locksQuery.isError ? (
-          <ErrorBanner error={locksQuery.error} />
+        ) : locksQuery.isError && !locksQuery.data ? (
+          <ErrorBanner error={locksQuery.error} onRetry={() => void locksQuery.refetch()} />
         ) : locks.length === 0 ? (
           <EmptyState
             title="No hay locks activos"
@@ -174,8 +188,9 @@ export function LocksPanel({ active = true }: { active?: boolean }) {
               const canRenew = isOwner || membershipQuery.data === "owner";
               const isExpired = Date.parse(lock.expires_at) <= now;
               return (
-                <div
+                <article
                   key={lock.lock_id}
+                  aria-label={`Lock de ${lock.owner_agent_id} sobre ${lock.paths.join(", ")}`}
                   className={`bg-white/60 border rounded-xl p-4 space-y-2.5 transition-all ${
                     isOwner ? "border-blue-200/60" : "border-slate-200"
                   }`}
@@ -205,7 +220,7 @@ export function LocksPanel({ active = true }: { active?: boolean }) {
                       {canRenew && !isExpired && (
                         <button
                           type="button"
-                          aria-label={`Renovar lock ${lock.lock_id}`}
+                          aria-label={`Renovar ${ttlSeconds}s lock de ${lock.paths.join(", ")}`}
                           onClick={() =>
                             renewMutation.mutate({
                               lockId: lock.lock_id,
@@ -227,6 +242,7 @@ export function LocksPanel({ active = true }: { active?: boolean }) {
                       {isOwner && (
                         <button
                           type="button"
+                          aria-label={`Liberar lock de ${lock.paths.join(", ")}`}
                           onClick={() => releaseMutation.mutate(lock.lock_id)}
                           disabled={releaseMutation.isPending}
                           className="px-3 py-1 bg-rose-50 hover:bg-rose-50 text-rose-700 hover:text-rose-700 border border-rose-200 rounded-lg text-xs font-medium transition-colors"
@@ -249,7 +265,7 @@ export function LocksPanel({ active = true }: { active?: boolean }) {
                       ))}
                     </ul>
                   </div>
-                </div>
+                </article>
               );
             })}
           </div>
@@ -324,6 +340,7 @@ export function LocksPanel({ active = true }: { active?: boolean }) {
           >
             {claimMutation.isPending ? "Reclamando..." : "Reclamar Lock"}
           </button>
+          <output className="block text-xs text-emerald-700">{notice}</output>
         </form>
       </div>
     </div>

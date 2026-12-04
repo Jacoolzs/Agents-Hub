@@ -4,6 +4,16 @@ import { useHub } from "../context/HubContext.js";
 import { ApiClientError, fetchInboxRecovery } from "../lib/api.js";
 import { ErrorBanner } from "./States.js";
 
+// Los botones se reemplazan o deshabilitan al actuar: llevar el foco al siguiente paso lógico.
+function focusNextStep() {
+  requestAnimationFrame(() =>
+    (
+      document.querySelector<HTMLElement>("[data-recovery-action]") ??
+      document.getElementById("main-content")
+    )?.focus(),
+  );
+}
+
 export function RecoveryPanel() {
   const { auth, syncError, realtimeManager } = useHub();
   const [snapshot, setSnapshot] = useState<InboxRecovery | null>(null);
@@ -24,6 +34,7 @@ export function RecoveryPanel() {
       setError(error);
     } finally {
       setBusy(false);
+      focusNextStep();
     }
   }
   async function accept() {
@@ -38,6 +49,7 @@ export function RecoveryPanel() {
       setError(error);
     } finally {
       setBusy(false);
+      focusNextStep();
     }
   }
 
@@ -54,6 +66,7 @@ export function RecoveryPanel() {
       {!snapshot ? (
         <button
           type="button"
+          data-recovery-action
           disabled={busy}
           onClick={() => void review()}
           className="px-3 py-2 bg-slate-100 rounded disabled:opacity-50"
@@ -84,6 +97,7 @@ export function RecoveryPanel() {
           </ul>
           <button
             type="button"
+            data-recovery-action
             disabled={busy}
             onClick={() => void accept()}
             className="px-3 py-2 bg-amber-50 rounded disabled:opacity-50"

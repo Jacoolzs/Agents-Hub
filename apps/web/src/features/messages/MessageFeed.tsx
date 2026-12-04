@@ -3,10 +3,14 @@ import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import type React from "react";
 import { useMemo, useState } from "react";
 import { Icon } from "../../components/Icon.js";
-import { EmptyState, ErrorBanner } from "../../components/States.js";
+import { EmptyState, ErrorBanner, useRetryAfter } from "../../components/States.js";
 import { useHub } from "../../context/HubContext.js";
 import { fetchMessageHistory, fetchTeamStatus, sendMessage } from "../../lib/api.js";
 import { MessageReference } from "./MessageReference.js";
+
+function focusById(id: string) {
+  requestAnimationFrame(() => document.getElementById(id)?.focus());
+}
 
 function matchesHistoryFilters(message: Message, filters: MessageHistoryFilters): boolean {
   return (
@@ -23,7 +27,7 @@ function matchesHistoryFilters(message: Message, filters: MessageHistoryFilters)
 }
 
 export function MessageFeed({ active = true }: { active?: boolean }) {
-  const { auth, events, syncError, realtimeManager } = useHub();
+  const { auth, events, realtimeManager } = useHub();
 
   const [filterDraft, setFilterDraft] = useState({
     text: "",
@@ -43,6 +47,7 @@ export function MessageFeed({ active = true }: { active?: boolean }) {
   const [sent, setSent] = useState(false);
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [formError, setFormError] = useState<unknown | null>(null);
+  const sendWait = useRetryAfter(formError);
 
   const agentsQuery = useQuery({
     queryKey: ["recipient-agents", auth?.projectId, auth?.sessionId],
@@ -77,7 +82,7 @@ export function MessageFeed({ active = true }: { active?: boolean }) {
     );
     setFormError(null);
     setSent(false);
-    requestAnimationFrame(() => document.getElementById("message-body")?.focus());
+    focusById("message-body");
   }
 
   function viewThread(message: Message) {
@@ -125,11 +130,13 @@ export function MessageFeed({ active = true }: { active?: boolean }) {
     onError: (err) => {
       setFormError(err);
     },
+    // El botón Enviar se deshabilita mientras envía y pierde el foco: devolverlo al mensaje.
+    onSettled: () => focusById("message-body"),
   });
 
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newBody.trim() || sendMutation.isPending) return;
+    if (!newBody.trim() || sendMutation.isPending || sendWait > 0) return;
     setSent(false);
     sendMutation.mutate();
   };
@@ -160,6 +167,7 @@ export function MessageFeed({ active = true }: { active?: boolean }) {
   const clearFilters = () => {
     setFilterDraft({ text: "", channel: "", sender: "", recipient: "", from: "", to: "" });
     setHistoryFilters({});
+    focusById("history-text");
   };
 
   // Merge independent history pages with live inbox/WS events by domain identity.
@@ -224,7 +232,11 @@ export function MessageFeed({ active = true }: { active?: boolean }) {
               <label htmlFor={`history-${field}`}>{filterLabels[field]}</label>
               <input
                 id={`history-${field}`}
-                aria-label={`Filtro ${field === "text" ? "texto" : field === "channel" ? "canal" : field === "sender" ? "remitente" : "destinatario"}`}
+                aria-label={
+                  field === "text"
+                    ? undefined
+                    : `Filtro ${field === "channel" ? "canal" : field === "sender" ? "remitente" : "destinatario"}`
+                }
                 value={filterDraft[field]}
                 onChange={(event) =>
                   setFilterDraft((current) => ({ ...current, [field]: event.target.value }))
@@ -293,10 +305,10 @@ export function MessageFeed({ active = true }: { active?: boolean }) {
         </form>
       </div>
 
-      <ErrorBanner error={syncError} />
-      <ErrorBanner error={historyQuery.error} />
+      <ErrorBanner error={historyQuery.error} onRetry={() => void historyQuery.refetch()} />
       <div
         className="message-list"
+        role="log"
         aria-label="Historial de mensajes"
         aria-busy={historyQuery.isFetching}
       >
@@ -312,7 +324,14 @@ export function MessageFeed({ active = true }: { active?: boolean }) {
             </button>
           </div>
         )}
-        {messages.length === 0 ? (
+        {messages.length === 0 && historyQuery.isError ? (
+          <div className="py-6">
+            <EmptyState
+              title="No se pudo cargar el historial"
+              description="Esto no significa que no haya mensajes: el Hub no respondió. Usa Reintentar para volver a pedirlos."
+            />
+          </div>
+        ) : messages.length === 0 ? (
           <div className="py-6">
             <EmptyState
               title={
@@ -401,7 +420,18 @@ export function MessageFeed({ active = true }: { active?: boolean }) {
         )}
       </div>
 
-      <ErrorBanner error={formError} onDismiss={() => setFormError(null)} />
+      <ErrorBanner
+        error={formError}
+        onDismiss={() => setFormError(null)}
+        onRetry={
+          sendMutation.isError && formError === sendMutation.error
+            ? () => {
+                setSent(false);
+                sendMutation.mutate();
+              }
+            : undefined
+        }
+      />
       <form
         onSubmit={handleSend}
         className="message-composer"
@@ -419,7 +449,13 @@ export function MessageFeed({ active = true }: { active?: boolean }) {
                   : "El mensaje original es visible para todo el equipo."}
               </small>
             </div>
-            <button type="button" onClick={() => setReplyTo(null)}>
+            <button
+              type="button"
+              onClick={() => {
+                setReplyTo(null);
+                focusById("message-body");
+              }}
+            >
               Cancelar respuesta
             </button>
           </div>
@@ -477,7 +513,7 @@ export function MessageFeed({ active = true }: { active?: boolean }) {
         {audience === "private" && (
           <fieldset className="recipient-picker">
             <legend>Destinatarios</legend>
-            <ErrorBanner error={agentsQuery.error} />
+            <ErrorBanner error={agentsQuery.error} onRetry={() => void agentsQuery.refetch()} />
             {choices.length === 0 && (
               <p>
                 {agentsQuery.isPending
@@ -557,6 +593,7 @@ export function MessageFeed({ active = true }: { active?: boolean }) {
             type="submit"
             disabled={
               sendMutation.isPending ||
+              sendWait > 0 ||
               !newBody.trim() ||
               (audience === "private" && newRecipients.length === 0)
             }

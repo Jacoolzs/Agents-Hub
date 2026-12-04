@@ -1,6 +1,7 @@
 import type React from "react";
 import { useEffect, useState } from "react";
 import { useHub } from "../context/HubContext.js";
+import { ApiClientError } from "../lib/api.js";
 import { Icon, type IconName } from "./Icon.js";
 import { RecoveryPanel } from "./RecoveryPanel.js";
 import { ErrorBanner } from "./States.js";
@@ -58,9 +59,22 @@ function readSection(): Section {
 }
 
 export function Shell({ children }: ShellProps) {
-  const { auth, connectionStatus, disconnect, loggingOut, logoutError } = useHub();
+  const {
+    auth,
+    connectionStatus,
+    disconnect,
+    loggingOut,
+    logoutError,
+    syncError,
+    realtimeManager,
+  } = useHub();
   const [activeTab, setActiveTab] = useState<Section>(readSection);
   const [visited, setVisited] = useState<Set<Section>>(() => new Set([readSection()]));
+  // Al abrir el panel (p. ej. tras conectar en móvil) arranca arriba y con el foco en el contenido.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    document.getElementById("main-content")?.focus({ preventScroll: true });
+  }, []);
   useEffect(() => {
     const onHashChange = () => {
       if (window.location.hash === "#main-content") return;
@@ -110,7 +124,6 @@ export function Shell({ children }: ShellProps) {
               key={section.id}
               data-testid={`tab-${section.id}`}
               aria-current={activeTab === section.id ? "page" : undefined}
-              aria-controls={`section-${section.id}`}
               onClick={() => navigate(section.id)}
             >
               <Icon name={section.icon} />
@@ -172,6 +185,14 @@ export function Shell({ children }: ShellProps) {
             <p>{current.description}</p>
           </div>
           <RecoveryPanel />
+          <ErrorBanner
+            error={syncError}
+            onRetry={
+              syncError instanceof ApiClientError && syncError.code === "CURSOR_EXPIRED"
+                ? undefined
+                : () => void realtimeManager?.recoverMissedEvents()
+            }
+          />
           <ErrorBanner error={logoutError} />
           {sections.map(
             (section) =>

@@ -26,6 +26,7 @@ export class ApiClientError extends Error {
     public readonly statusCode: number,
     public readonly requestId?: string,
     public readonly details?: Record<string, unknown>,
+    public readonly retryAfterSeconds?: number,
   ) {
     super(message);
     this.name = "ApiClientError";
@@ -50,7 +51,16 @@ async function handleResponse<T>(res: Response): Promise<T> {
       // response wasn't JSON
     }
 
-    throw new ApiClientError(errCode, errMsg, res.status, requestId, details);
+    // Retry-After sólo es legible entre orígenes si el Hub lo expone (CORS exposedHeaders).
+    const retryAfter = Number.parseInt(res.headers.get("retry-after") ?? "", 10);
+    throw new ApiClientError(
+      errCode,
+      errMsg,
+      res.status,
+      requestId,
+      details,
+      retryAfter > 0 ? retryAfter : undefined,
+    );
   }
 
   const json = await res.json();

@@ -18,6 +18,7 @@ export function AgentsPanel({ active = true }: { active?: boolean }) {
   const [blockedBy, setBlockedBy] = useState("");
   const [nextStep, setNextStep] = useState("");
   const [formError, setFormError] = useState<unknown | null>(null);
+  const [notice, setNotice] = useState("");
 
   const teamQuery = useQuery({
     queryKey: ["team-status", auth?.projectId],
@@ -47,16 +48,21 @@ export function AgentsPanel({ active = true }: { active?: boolean }) {
       setBlockedBy("");
       setNextStep("");
       setFormError(null);
+      setNotice("Estado publicado.");
       void queryClient.invalidateQueries({ queryKey: ["team-status", auth?.projectId] });
     },
     onError: (err) => {
       setFormError(err);
     },
+    // El botón se deshabilita al vaciar el formulario y pierde el foco: devolverlo al primer campo.
+    onSettled: () =>
+      requestAnimationFrame(() => document.getElementById("agent-objective")?.focus()),
   });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!objective.trim()) return;
+    setNotice("");
     reportMutation.mutate();
   };
 
@@ -158,7 +164,9 @@ export function AgentsPanel({ active = true }: { active?: boolean }) {
         </div>
         <div className="flex items-center justify-between pb-2 border-b border-slate-200">
           <h2 className="text-base font-bold text-slate-900">Presencia y Estados del Equipo</h2>
-          <span className="text-xs text-slate-600">{agents.length} agentes registrados</span>
+          <span className="text-xs text-slate-600">
+            {agents.length} {agents.length === 1 ? "agente registrado" : "agentes registrados"}
+          </span>
         </div>
         {teamQuery.data && (
           <div className="presence-refresh">
@@ -181,12 +189,14 @@ export function AgentsPanel({ active = true }: { active?: boolean }) {
             </button>
           </div>
         )}
-        {teamQuery.isError && teamQuery.data && <ErrorBanner error={teamQuery.error} />}
+        {teamQuery.isError && teamQuery.data && (
+          <ErrorBanner error={teamQuery.error} onRetry={() => void teamQuery.refetch()} />
+        )}
 
         {teamQuery.isLoading ? (
           <LoadingSpinner message="Cargando estado del equipo..." />
         ) : teamQuery.isError && !teamQuery.data ? (
-          <ErrorBanner error={teamQuery.error} />
+          <ErrorBanner error={teamQuery.error} onRetry={() => void teamQuery.refetch()} />
         ) : agents.length === 0 ? (
           <EmptyState
             title="No hay agentes en este proyecto"
@@ -394,6 +404,7 @@ export function AgentsPanel({ active = true }: { active?: boolean }) {
           >
             {reportMutation.isPending ? "Publicando..." : "Publicar Estado"}
           </button>
+          <output className="block text-xs text-emerald-700">{notice}</output>
         </form>
       </div>
     </div>
