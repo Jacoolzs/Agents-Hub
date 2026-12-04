@@ -24,6 +24,10 @@ Próximo concreto: continuar10.6 en esta rama (sin nueva rama de accesibilidad):
 
 Se conserva evidencia26E2E PASS/172.618s del17oct; hoy no se repiten pruebas funcionales por fast-forward/árbol idéntico y documentación, sin nuevo código productivo. Biome detectó formato de arrays en evidencia retest: normalizado sin cambiar valores; check dirigido tres fixtures+tres JSON PASS6archivos y diff/cached-check PASS. CI38189056846 corresponde a58aecd2 anterior, no certifica checkpoint nuevo. Pendiente CI/publicación; objetivo global/piloto humano/Linux/8.6/10.6/operación/ADR006 continúan parciales. Contratos/archivos/pruebas/límites del cierre Playwright inferior siguen como referencia. No procesos de aplicación/pruebas iniciados por esta tarea ni bloqueos observados; no leer/stage el privado.
 
+Revalidación 2026-12-04 (consulta, sin código): HEAD 688cec2 (commit documental del cierre), 35 por delante de origin/feat/phase-10-message-history y 48 por delante de main; sin PRs abiertas; push/CI siguen pendientes. Próximo paso sin cambios.
+
+Pregunta abierta 2026-12-04: el usuario evalúa adaptar A2A. Análisis en entrada cronológica del mismo día; recomendación provisional: no pivotar, sólo alinear el modelo de datos. No se cambia el plan ni se abre ADR hasta que el usuario decida.
+
 ## Archivo histórico — ubicación del plan y cierre Playwright del 17 de octubre
 
 Los relevos siguientes son historia; el estado y siguiente paso vigentes están arriba.
@@ -340,6 +344,14 @@ La especificación completa de propósito, arquitectura lógica, contrato de eve
 ---
 
 ## 📋 Entradas Cronológicas de la Bitácora
+
+### [2026-12-04] — Evaluación de A2A (Agent2Agent) como alternativa: sin decisión
+- Usuario plantea que quizá se reinventa la rueda y propone adaptar A2A. Investigado (a2a-protocol.org/spec, releases GitHub, fuentes secundarias): A2A 1.0 (mar-2026, v1.0.1 may-2026), Linux Foundation/Agentic AI Foundation, SDK TS `@a2a-js/sdk`. Modelo punto a punto cliente→agente remoto opaco expuesto por HTTP (Agent Card en /.well-known/agent-card.json, Task/Message/Part/Artifact, contextId, JSON-RPC/gRPC/REST, SSE, push por webhook).
+- Hallazgos: A2A no define estado compartido, locks, presencia, canal de grupo, inbox con cursor/ACK ni hub; push exige webhook alcanzable, por lo que no resuelve ADR-006. Claude Code/Codex/Antigravity CLI no exponen servidor A2A observado (Gemini CLI tenía cliente A2A y está en retirada); hablan MCP, ya adoptado en ADR-001.
+- Opinión registrada (HIPÓTESIS, no decisión): no pivotar; opcionalmente alinear modelo de mensaje/partes/hilo y futuros estados de tarea (fase 12) con A2A y evaluar fachada A2A del Hub como fase posterior. Pendiente respuesta del usuario; próximo paso del relevo (10.6) sin cambios hasta que decida.
+
+### [2026-12-04] — Consulta de estado de proyecto y ramas
+- Consulta sin implementación. Revalidado: rama actual feat/phase-10-message-history/688cec2, 35 commits por delante de origin (eba6b1f), 48 por delante de main (13a81d8), main sin commits exclusivos. feat/easy-onboarding local fe74be5, 1 por delante de su origin 58aecd2 (ancestro de phase-10). `gh pr list` sin PRs abiertas. Último CI 38189056846 success sobre 58aecd2; fe74be5/688cec2 sin push ni CI. Sólo mcp-orlando.json sin seguimiento, sin leer/stage. Sin tests/build/push nuevos. Relevo vigente y próximo paso (auditoría 10.6 en esta rama) sin cambios; publicar la rama sigue pendiente de decisión del usuario.
 
 ### [2026-10-18] — Integración local de onboarding en la rama de fase 10 iniciada
 - CIERRE: checkpoint fe74be5/nueve rutas en easy-onboarding, fast-forward eba6b1f→fe74be5 en phase-10 completado (34commits), diff entre ambas ramas vacío al integrar. Rama actual phase-10-message-history; privado único untracked sin leer/stage. Cierre documental en commit posterior sólo BITACORA; sin push/CI/main/release. Próximo10.6 en rama actual. Check dirigido6archivos y diff PASS tras formato JSON sin cambio de valores;26E2E corresponde a evidencia17oct, no prueba nueva.
