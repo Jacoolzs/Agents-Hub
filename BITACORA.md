@@ -16,6 +16,25 @@ Cada avance, idea, decisión de diseño, bloqueo y solución debe registrarse aq
 
 ## Relevo vigente para el siguiente chat
 
+### Auditoría 10.6 entregada y dependencias vulnerables corregidas — 2026-12-04
+
+**Estado.** Rama `feat/phase-10-message-history`; ambas ramas publicadas hoy (phase-10 desde `70b03f9`, easy-onboarding `fe74be5`). Esta tarea añade dos commits: actualización de dependencias por seguridad y auditoría 10.6 + bitácora. Verificar CI del SHA final con `gh run list --branch feat/phase-10-message-history`. Sin PR ni merge a main. `mcp-orlando.json` privado sin seguimiento, sin leer/stage.
+
+**Hecho en esta tarea.**
+- CI de `70b03f9`/`fe74be5` (runs 47436390961/47436392973) falló sólo en `pnpm audit --prod`: 24 avisos nuevos (1 crítico cross-spawn, altos ws/zod/body-parser/cross-spawn) publicados después de octubre; check y build pasaban.
+- Usuario autorizó actualizar. Cambios dentro de rangos semver: cross-spawn 7.1.2, ws 8.23.1 (pin directo de mcp-server actualizado, ADR-031), fastify 5.12.8, @fastify/websocket 11.3.8, body-parser 2.4.0, qs 6.17.1, hono 4.13.23, fast-uri 3.1.9/4.2.4, ip-address 10.7.7, find-my-way 9.10.2. Sin dependencias nuevas.
+- Hallazgo: ws 8.23 compara `sec-websocket-version` como string y `injectWS` de @fastify/websocket 11.3.3 lo enviaba numérico → 2 pruebas de `remediation.test.ts` con 400; resuelto con @fastify/websocket 11.3.8. Sólo afectaba al helper de test.
+- **Excepción temporal aceptada por el usuario:** GHSA-mrhx-c7xc-m3w5 (zod <4.6.6, memoria con colecciones enormes) ignorado en `pnpm-workspace.yaml` `auditConfig.ignoreGhsas`. Justificación: zod 3 sin parche; bodyLimit HTTP 64 KiB (`apps/hub-server/src/app.ts:191`) y maxPayload WS 64 KiB (`app.ts:210`) acotan entrada antes de validar. Retirar al migrar a zod 4 (tarea pendiente, toca 32 archivos y ADR-018).
+- Auditoría 10.6 delegada a agente Sonnet y revisada: `docs/acceptance/accessibility-10.6-audit.md`, 15 hallazgos (1 alta, 7 media, 7 baja). Revisión: sólo creó ese archivo; comprobado en código que la web no lee `Retry-After` y que el feed carece de `role="log"`/`aria-live`. Errores HTTP/red simulados con `page.route` salvo LOCK_CONFLICT real; sin lector de pantalla, contraste, zoom ni otros navegadores.
+
+**Verificación de esta tarea (local Windows).** `pnpm audit --prod` exit0 (1 alta ignorada); `pnpm install --frozen-lockfile` OK; `pnpm check` exit0: Biome 215 archivos, typecheck, 38 suites 263 PASS/5 skip; `pnpm -r build` exit0. NO ejecutados localmente: paquete portable ni 26 E2E (se delegan al CI del SHA final, que los incluye en Windows/Ubuntu).
+
+**Decisiones vigentes.** No pivotar a A2A (sólo posible alineación de modelo de datos, sin ADR). Mantener stack TS/Fastify/SQLite/Vite; Postgres sólo si se decide Hub alojado (ADR-008). Alcance/ADR-006/Docker sin cambios.
+
+**Próxima tarea concreta.** 1) Confirmar CI verde del SHA final; si falla, leer `gh run view <id> --log-failed` antes de tocar nada. 2) Corregir hallazgos 10.6 por orden de severidad empezando por A11Y-01 (clasificar errores permiso/sesión/red/cuota con acción de recuperación, usando `ErrorBanner`/`RecoveryPanel`/`ApiClientError` existentes), luego A11Y-02 (respetar `Retry-After`; revisar `exposedHeaders` de CORS), A11Y-03..06. Criterio 10.6: flujos centrales con teclado y viewport pequeño, errores distinguibles, sin regresión de privacidad/ACK/locks; cada corrección con prueba E2E en `e2e/dashboard.spec.ts`. Gates: `pnpm check`, build, paquete TEMP + 26 E2E, audit, CI SHA exacto. 3) Pendientes: migración zod 4 (retira la excepción), PR hacia main, piloto humano/Linux, 8.6, reconciliación documental, fase 11.
+
+## Archivo histórico — integración del 18 de octubre
+
 ### Integración solicitada hacia phase-10-message-history — 2026-10-18
 
 TERMINADO: usuario autoriza incorporar easy-onboarding en feat/phase-10-message-history para continuar allí. Checkpoint fe74be5d9277a3952ae2e5fc01a5bfa9a6be9914 creado en easy-onboarding con nueve rutas explícitas (documentación, fixtures y evidencias); mcp-orlando.json privado y data/reports excluidos. git switch phase-10 y git merge --ff-only easy-onboarding completados: eba6b1f→fe74be5,34commits incorporados sin conflictos ni reescritura. git diff --exit-code feat/easy-onboarding HEAD devuelve0: árboles idénticos al integrar. Rama ACTUAL feat/phase-10-message-history, base funcional fe74be5; este cierre documental se guarda en commit posterior de BITACORA solamente. easy-onboarding permanece en fe74be5, no se borra. Sólo privado sin seguimiento; sin cambios de fuente pendientes. Sin push/merge a main/release ni nuevo remoto consultado; phase-10 queda34commits por delante del tracking local antes del commit de cierre, publicación/CI pendientes.
@@ -344,6 +363,12 @@ La especificación completa de propósito, arquitectura lógica, contrato de eve
 ---
 
 ## 📋 Entradas Cronológicas de la Bitácora
+
+### [2026-12-04] — Dependencias vulnerables actualizadas y auditoría 10.6 entregada
+- CI tras push falló sólo por `pnpm audit` (24 avisos nuevos). Actualizadas dentro de rangos cross-spawn, ws (pin 8.23.1), fastify, @fastify/websocket 11.3.8, body-parser, qs, hono, fast-uri, ip-address. Incompatibilidad `injectWS` 11.3.3 + ws 8.23 (versión numérica → 400) resuelta con 11.3.8.
+- Excepción temporal GHSA-mrhx-c7xc-m3w5 (zod 3) aceptada por el usuario y documentada en `pnpm-workspace.yaml`; migración a zod 4 pendiente.
+- Auditoría 10.6 (agente Sonnet, revisada): 15 hallazgos en `docs/acceptance/accessibility-10.6-audit.md`. Usuario consultó también alternativa FastAPI+Postgres+Next: recomendación de mantener stack (no decisión nueva).
+- Local: audit/check (263 PASS/5 skip)/build PASS; E2E y paquete delegados a CI del SHA final.
 
 ### [2026-12-04] — Evaluación de A2A (Agent2Agent) como alternativa: sin decisión
 - Usuario plantea que quizá se reinventa la rueda y propone adaptar A2A. Investigado (a2a-protocol.org/spec, releases GitHub, fuentes secundarias): A2A 1.0 (mar-2026, v1.0.1 may-2026), Linux Foundation/Agentic AI Foundation, SDK TS `@a2a-js/sdk`. Modelo punto a punto cliente→agente remoto opaco expuesto por HTTP (Agent Card en /.well-known/agent-card.json, Task/Message/Part/Artifact, contextId, JSON-RPC/gRPC/REST, SSE, push por webhook).
