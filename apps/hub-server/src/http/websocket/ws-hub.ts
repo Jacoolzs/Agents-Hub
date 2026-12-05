@@ -17,6 +17,7 @@ export class WebSocketHub {
   constructor(
     maxBufferedAmount = 1024 * 1024,
     private maxConnections = 200,
+    private onSlowConsumer?: () => void,
   ) {
     this.maxBufferedAmount = maxBufferedAmount;
   }
@@ -55,6 +56,7 @@ export class WebSocketHub {
         // Backpressure / slow consumer protection:
         // If outbound buffer is excessive, drop slow consumer to protect server memory
         if (sub.socket.bufferedAmount > this.maxBufferedAmount) {
+          this.onSlowConsumer?.();
           try {
             sub.socket.close(1008, "Slow consumer dropped");
           } catch {

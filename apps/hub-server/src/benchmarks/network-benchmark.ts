@@ -1,5 +1,4 @@
 import { mkdirSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import type { AddressInfo } from "node:net";
 import os from "node:os";
 import path from "node:path";
@@ -7,10 +6,8 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { encodeCursor } from "@agents-hub/shared";
 import type { WebSocket as Socket } from "ws";
 import { buildApp } from "../app.js";
+import { WebSocket, stats } from "./bench-utils.js";
 
-const require = createRequire(import.meta.url);
-const wsRequire = createRequire(require.resolve("@fastify/websocket"));
-const WebSocket = wsRequire("ws") as typeof import("ws").WebSocket;
 const duration = Number(process.env.BENCHMARK_SECONDS ?? 30);
 if (!Number.isInteger(duration) || duration < 10 || duration > 300)
   throw new Error("BENCHMARK_SECONDS must be 10–300");
@@ -33,18 +30,6 @@ const timings = {
 const deliveries = Array.from({ length: 100 }, () => new Set<number>());
 let duplicateDeliveries = 0;
 let polling = true;
-
-function stats(samples: number[]) {
-  const sorted = [...samples].sort((a, b) => a - b);
-  const percentile = (p: number) =>
-    Number((sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))] ?? 0).toFixed(2));
-  return {
-    samples: samples.length,
-    p50_ms: percentile(0.5),
-    p95_ms: percentile(0.95),
-    p99_ms: percentile(0.99),
-  };
-}
 
 async function benchmark() {
   await hub.listen({ host: "127.0.0.1", port: 0 });
@@ -210,8 +195,10 @@ async function benchmark() {
       websocket: stats(timings.websocket),
     },
   };
-  mkdirSync("docs/evidence", { recursive: true });
-  writeFileSync("docs/evidence/network-benchmark.json", `${JSON.stringify(report, null, 2)}\n`);
+  // BENCHMARK_OUTPUT redirects the report; the default keeps the base evidence path.
+  const output = process.env.BENCHMARK_OUTPUT ?? "docs/evidence/network-benchmark.json";
+  mkdirSync(path.dirname(output), { recursive: true });
+  writeFileSync(output, `${JSON.stringify(report, null, 2)}\n`);
   console.log(JSON.stringify(report, null, 2));
   if (errors.length || lost || duplicateDeliveries || elapsed > duration * 1.1)
     throw new Error("Network acceptance failed; inspect report");

@@ -115,7 +115,7 @@ export function ErrorBanner({
                 type="button"
                 onClick={() => {
                   const body = document.getElementById("message-body");
-                  if (body instanceof HTMLTextAreaElement) stashDraft(auth.projectId, body.value);
+                  if (body instanceof HTMLTextAreaElement) stashDraft(auth, body.value);
                   window.location.reload();
                 }}
                 className="px-3 py-2 rounded-lg border border-current text-xs font-medium"

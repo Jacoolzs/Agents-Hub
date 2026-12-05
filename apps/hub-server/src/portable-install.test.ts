@@ -42,6 +42,8 @@ async function fixture(task: (source: string, base: string, data: string) => Pro
       JSON.stringify({
         format: 1,
         preview: true,
+        app_version: "0.1.0",
+        schema_version: 11,
         platform: process.platform,
         arch: process.arch,
         files,

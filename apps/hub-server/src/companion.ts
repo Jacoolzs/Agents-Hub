@@ -4,7 +4,7 @@ import { access } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { loadConfig } from "@agents-hub/config";
-import { createDatabase } from "./infrastructure/db/database.js";
+import { createStartupDatabase } from "./infrastructure/db/database.js";
 import { ConnectionAssistant } from "./local/connection-assistant.js";
 import { type LocalInstallation, buildLocalControl } from "./local/control-app.js";
 import { LocalInstance } from "./local/instance.js";
@@ -92,7 +92,7 @@ async function startCompanion(
   } catch {
     /* Development and incomplete packages do not advertise installation. */
   }
-  const db = createDatabase(config.DATABASE_URL);
+  const db = createStartupDatabase(config.DATABASE_URL);
   let runtime: CompanionRuntime;
   try {
     runtime = await CompanionRuntime.create(config, db, new LocalTunnel(paths.data, config.PORT));

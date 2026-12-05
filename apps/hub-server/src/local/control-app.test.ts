@@ -65,6 +65,37 @@ async function fixture(
 }
 
 describe("local administrative boundary", () => {
+  it("serves aggregate ops metrics only to the local session and never on the public Hub", async () => {
+    const f = await fixture();
+    const url = "/local-api/ops";
+    expect((await f.hub.inject({ method: "GET", url })).statusCode).toBe(404);
+    expect((await f.control.app.inject({ method: "GET", url, headers })).statusCode).toBe(401);
+    expect(
+      (
+        await f.control.app.inject({
+          method: "GET",
+          url,
+          headers: { ...headers, host: "foreign.example" },
+        })
+      ).statusCode,
+    ).toBe(403);
+    const authenticated = await f.connect();
+    const reply = await f.control.app.inject({ method: "GET", url, headers: authenticated });
+    expect(reply.statusCode).toBe(200);
+    expect(reply.headers["cache-control"]).toBe("no-store");
+    expect(Object.keys(reply.json()).sort()).toEqual([
+      "backup",
+      "consumer_lag",
+      "database",
+      "event_loop_delay_ms",
+      "generated_at",
+      "maintenance_failures",
+      "rate_limited",
+      "requests",
+      "uptime_seconds",
+      "websockets",
+    ]);
+  });
   it("keeps passive connection checks private and serialized with runtime/shutdown", async () => {
     let release: (() => void) | undefined;
     let entered: (() => void) | undefined;

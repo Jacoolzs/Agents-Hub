@@ -1,8 +1,9 @@
 import { loadConfig } from "@agents-hub/config";
 import { buildApp } from "./app.js";
+import { createStartupDatabase } from "./infrastructure/db/database.js";
 
 const config = loadConfig();
-const app = buildApp(config);
+const app = buildApp(config, createStartupDatabase(config.DATABASE_URL));
 
 let stopping = false;
 async function shutdown() {

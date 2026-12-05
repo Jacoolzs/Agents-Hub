@@ -479,7 +479,12 @@ test("historial vencido requiere revisión y aceptación explícita antes de rec
   await page.fill("#project-id", project);
   await page.fill("#agent-id", "retention-dashboard");
   await page.click("button[type=submit]");
-  await expect(page.getByText("CURSOR_EXPIRED", { exact: true })).toBeVisible();
+  // Un solo aviso de caducidad: el panel de recuperación, sin el banner de error duplicado.
+  await expect(page.getByRole("region", { name: "Recuperación de historial" })).toBeVisible();
+  await expect(
+    page.getByRole("alert").filter({ hasText: /CURSOR_EXPIRED|historial/i }),
+  ).toHaveCount(0);
+  await expect(page.getByText("CURSOR_EXPIRED", { exact: true })).toHaveCount(0);
   const session = server.ctx.sessionService
     .getActiveSessions(project)
     .find((session) => session.agent_id === "retention-dashboard");
@@ -1181,6 +1186,16 @@ test.describe("Accesibilidad 10.6: errores, foco y anuncios", () => {
     await page.unroute(historyRoute);
 
     // La recarga vuelve al formulario de conexión; el borrador espera en sessionStorage.
+    await page.waitForSelector("#hub-url");
+    // Otra identidad en el mismo proyecto y pestaña no hereda el borrador ni lo borra.
+    await page.fill("#hub-url", HUB_URL);
+    await page.fill("#auth-token", authToken);
+    await page.fill("#project-id", project);
+    await page.fill("#agent-id", "draft-intruder");
+    await page.click("button[type=submit]");
+    await expect(page.locator("#message-body")).toBeVisible();
+    await expect(page.locator("#message-body")).toHaveValue("");
+    await page.reload();
     await page.waitForSelector("#hub-url");
     await page.fill("#hub-url", HUB_URL);
     await page.fill("#auth-token", authToken);

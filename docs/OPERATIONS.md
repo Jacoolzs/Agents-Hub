@@ -97,6 +97,62 @@ pnpm share
 
 Conservar el conjunto anterior para rollback y copias fuera del PC. No copiar sólo `.sqlite` mientras un Hub activo tiene WAL.
 
+### Backups verificables, retención y simulacro de restauración
+
+```powershell
+pnpm admin backup ./data/backup.sqlite              # copia + verificación + manifiesto; imprime ruta, sha256, esquema y tamaño
+pnpm admin verify-backup ./data/backup.sqlite       # código de salida 1 si está corrupta o no coincide con su manifiesto
+pnpm admin backup-dir ./data/backups --keep 7       # agents-hub-<UTC>.sqlite + manifiesto y poda por conteo (por omisión 7)
+pnpm admin restore-drill ./data/backup.sqlite       # restaura en un directorio temporal, compara conteos y lo borra; código 1 si falla
+```
+
+- `backup` y `backup-dir` abren la base origen **sin migrarla** (el backup previo a actualizar es fiel a la versión instalada) y no crean una base inexistente. Tras `VACUUM INTO` reabren la copia en sólo lectura y comprueban `integrity_check`, `foreign_key_check` y que el esquema no sea más nuevo que el conocido; si falla, la copia se elimina y el comando falla.
+- Manifiesto hermano `<backup>.manifest.json`: `created_at` (UTC), `app_version`, `schema_version`, `size_bytes`, `sha256` y conteos de tablas principales (sin contenido). Tamaño y SHA-256 se comprueban en `verify-backup`, `restore` y `restore-drill`; `restore` sigue exigiendo un destino nuevo y, si la copia no tiene manifiesto (copias anteriores), sólo comprueba integridad como antes.
+- Retención (`backup-dir`): conserva las N más recientes (N >= 1) y borra **sólo** archivos del directorio indicado con nombre exacto `agents-hub-AAAAMMDDTHHMMSSZ[-n].sqlite` cuyo manifiesto es válido y cuyo hash coincide. Nunca borra archivos ajenos, copias sin manifiesto o con manifiesto/hash incorrecto, ni la copia recién creada. Dos copias en el mismo segundo reciben sufijo `-n`.
+- `restore-drill` no toca la base activa: usa un directorio temporal del sistema que se borra siempre.
+- **Decisión pendiente del usuario:** la programación periódica (tarea del SO que invoque `backup-dir`) y el destino fuera del PC (carpeta sincronizada, disco externo, cifrado) no están implementados; hoy las copias quedan en el directorio local indicado.
+
+### Versión, esquema y preflight
+
+```powershell
+pnpm admin status      # JSON: versión de la app, esquema aplicado/conocido, tamaño DB/WAL, journal_mode, quick_check, foreign_key_check, conteos (users/projects/messages) y espacio libre
+pnpm admin preflight   # JSON con checks; código de salida 1 si alguno falla
+```
+
+Ambos abren la base en sólo lectura y **no migran**, por lo que son seguros sobre una base antigua o con el Hub en marcha. `preflight` comprueba esquema compatible, `integrity_check`, `foreign_key_check` y espacio libre (tamaño de DB+WAL más 64 MiB; se omite si el sistema no lo informa). No detecta si otro Hub usa la base (no hay una señal fiable): detén el Hub manualmente antes de operar.
+
+Guardia de downgrade: si la base contiene un esquema más nuevo que el que conoce esta versión de Agents-Hub, el arranque (y cualquier comando `admin` que abra la base) falla con un error claro antes de escribir nada. Usa la versión actual o restaura un backup compatible.
+
+### Backup automático antes de migrar
+
+Al arrancar el Hub (`pnpm share`/`server`) o el compañero, si la base ya existe con esquema aplicado y hay migraciones pendientes, se crea **antes de la primera migración** un backup verificado en `backups/` junto al archivo de la base (por omisión `./data/backups/`): `pre-v<aplicado>-to-v<conocido>-<UTC>.sqlite` + su manifiesto. Una base nueva o ya actual no genera backup. Si el backup falla (directorio no escribible, verificación fallida), el arranque se aborta con error **sin aplicar ninguna migración**. Estos backups no se podan solos; no se usa con `:memory:` ni en comandos `admin`.
+
+## Actualizar
+
+1. `pnpm admin preflight` (esquema, integridad, espacio libre). Código 1: corrige antes de seguir.
+2. Parar el Hub o el compañero.
+3. `pnpm admin backup ./data/backup-antes-de-actualizar.sqlite` (copia verificada a mano; el arranque creará además su `pre-v…` si hay migraciones pendientes).
+4. Instalar la nueva versión (checkout/paquete) y arrancar.
+5. Comprobar readiness y esquema: `pnpm admin status` debe mostrar `schema.state: "current"` y `integrity.ok: true`.
+
+**Rollback.** Parar el Hub, restaurar el backup (`pre-v…` o el manual) en una ruta **nueva** y apuntar a ella:
+
+```powershell
+pnpm admin restore ./data/backups/pre-v3-to-v<N>-<UTC>.sqlite ./data/restored.sqlite
+$env:DATABASE_URL = './data/restored.sqlite'   # o la carpeta de datos del compañero
+```
+
+Luego arrancar la versión anterior. Límite: volver a una versión anterior de la aplicación **no revierte el esquema**; con la base ya migrada la guardia de downgrade impide arrancar (esquema más nuevo que el conocido). La única vía de vuelta es restaurar el backup previo a la migración, con lo que se pierden los cambios hechos después de actualizar. Conserva la base migrada hasta confirmar el rollback.
+
+## Observabilidad (sólo administrativa)
+
+El Hub mantiene contadores en memoria (se reinician con el proceso) que sólo ve quien administra el PC:
+
+- **Qué mide:** peticiones por clase de estado (2xx/3xx/4xx/5xx) y plantilla de ruta, latencia con p50/p95/p99 aproximados (cubetas fijas, el valor es el límite superior de la cubeta), rechazos `RATE_LIMITED`, consumidores WebSocket lentos cerrados, fallos de mantenimiento, conexiones WebSocket activas, retraso del event loop, tamaño de la base y del WAL, edad del último backup válido (copias `agents-hub-*` y `pre-v*` con manifiesto en `<carpeta de la base>/backups`; comprueba tamaño, no recalcula el hash) y desfase agregado de los consumidores (máximo de eventos pendientes y nº de sesiones por encima de 100 eventos).
+- **Dónde verlo:** `GET /local-api/ops` en el panel local (exige la sesión local del compañero, igual que el resto de `/local-api`; no existe en el Hub público). Opcionalmente, `OPS_LOG_INTERVAL_SECONDS=N` escribe una línea de log `ops.snapshot` cada N segundos (0 = desactivado por omisión), útil con `pnpm share`.
+- **Qué no incluye:** ni identificadores de usuario, proyecto, agente o sesión, ni nombres, ni contenido de mensajes, ni rutas del disco. No hay `/metrics` público y `/health/*` no cambia.
+- **Pendiente de decisión:** destino externo de las métricas (Prometheus/Grafana u otro), alertas y umbrales; hoy las cifras sólo se consultan o se leen del log.
+
 ## Salud, límites y evidencia
 
 `/health/live` comprueba el proceso; `/health/ready` consulta SQLite. En producción devuelve estado mínimo; los diagnósticos detallados se reservan al entorno local de desarrollo/pruebas. Logs JSON contienen request ID validado y actor/proyecto pseudonimizados, sin cuerpos, credenciales ni queries de tickets.
@@ -108,5 +164,18 @@ pnpm benchmark
 ```
 
 Runner: 100 conexiones HTTP/WS reales, emisor espaciado a 50 ms (máximo cinco peticiones en vuelo), inbox/ACK cada 1 s y DB en disco/WAL. Última medición: 600 mensajes + 60 eventos de locks en 30.36 s, 21.74 eventos/s (19.76 mensajes/s), sin pérdidas/duplicados/errores. Resultado en [evidence/network-benchmark.json](evidence/network-benchmark.json). La variante de envío secuencial con polling cada 500 ms bajó a 14.02 mensajes/s; se conserva el resultado y no se garantiza capacidad para esa variante. Prueba HTTPS/WSS, navegador, redacción, cierre por IPC y reinicio íntegro en [evidence/share-smoke.json](evidence/share-smoke.json). Métricas locales no garantizan latencia de Internet ni capacidad permanente del túnel.
+
+### Carga sostenida (soak) y evidencia base
+
+`pnpm benchmark` escribe por defecto `docs/evidence/network-benchmark.json` y **sobrescribe la evidencia base**. Para ejecutarlo sin tocarla, define `BENCHMARK_OUTPUT` con otra ruta (p. ej. `$env:BENCHMARK_OUTPUT="$env:TEMP\network.json"; pnpm benchmark`). Sin la variable, el comportamiento es el de siempre.
+
+```powershell
+pnpm -r build
+$env:SOAK_DURATION_SECONDS="60"; $env:SOAK_SAMPLE_SECONDS="30"; pnpm benchmark:soak
+```
+
+`pnpm benchmark:soak` levanta un Hub efímero en loopback con una base temporal (se borra al terminar) y escribe `docs/evidence/soak-<UTC compacto>.json`; nunca `network-benchmark.json` (se rechaza como `SOAK_OUTPUT`). Variables: `SOAK_DURATION_SECONDS` (por defecto 60; más de 300 exige `SOAK_CONFIRM=1`), `SOAK_SAMPLE_SECONDS` (30), `SOAK_OUTPUT`, `SOAK_AGENTS` (10), `SOAK_DASHBOARDS` (3) y `SOAK_RECONNECT_SOCKETS` (20). El informe incluye muestras periódicas (RSS, heap, tamaño de DB y WAL, retraso del event loop, conexiones WS, latencia de peticiones tomada de las métricas administrativas), contadores, latencias por operación y dos escenarios: reconexión simultánea de N sockets y cliente lento (socket que no lee; el Hub debe cerrarlo por el límite de búfer). Sale con código distinto de 0 sólo si falla una comprobación funcional (errores de petición, cliente lento no cerrado, reconexiones fallidas).
+
+Los umbrales de aceptación (memoria, crecimiento de DB/WAL, retraso del event loop, latencias) y la duración final de la corrida son una decisión pendiente que se fijará con los datos del piloto; este arnés no declara ninguno. No guardes corridas de prueba en `docs/evidence/` salvo que se decida conservarlas como evidencia.
 
 Los locks coordinan intención y no impiden ediciones físicas de Git. Un agente inactivo no se despierta solo (ADR-006). No se introduce Docker, orquestación activa ni daemon.

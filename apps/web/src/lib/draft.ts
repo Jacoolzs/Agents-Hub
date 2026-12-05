@@ -1,26 +1,27 @@
 // Borrador del compositor que sobrevive a una recarga de reautenticación.
-// Sólo sessionStorage (se borra al cerrar la pestaña), por proyecto, y sólo el texto.
-const key = (projectId: string) => `agents-hub:draft:${projectId}`;
+// Sólo sessionStorage (se borra al cerrar la pestaña), por proyecto e identidad, y sólo el texto.
+type Identity = { projectId: string; agentId: string };
+const key = ({ projectId, agentId }: Identity) => `agents-hub:draft:${projectId}:${agentId}`;
 
-export function stashDraft(projectId: string, text: string): void {
+export function stashDraft(who: Identity, text: string): void {
   try {
-    if (text.trim()) sessionStorage.setItem(key(projectId), text);
+    if (text.trim()) sessionStorage.setItem(key(who), text);
   } catch {
     // Almacenamiento no disponible: se pierde el borrador, como antes.
   }
 }
 
-export function readDraft(projectId: string): string {
+export function readDraft(who: Identity): string {
   try {
-    return sessionStorage.getItem(key(projectId)) ?? "";
+    return sessionStorage.getItem(key(who)) ?? "";
   } catch {
     return "";
   }
 }
 
-export function clearDraft(projectId: string): void {
+export function clearDraft(who: Identity): void {
   try {
-    sessionStorage.removeItem(key(projectId));
+    sessionStorage.removeItem(key(who));
   } catch {
     // Nada que borrar.
   }
