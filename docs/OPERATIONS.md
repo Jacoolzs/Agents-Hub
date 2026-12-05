@@ -97,6 +97,21 @@ pnpm share
 
 Conservar el conjunto anterior para rollback y copias fuera del PC. No copiar sólo `.sqlite` mientras un Hub activo tiene WAL.
 
+### Backups verificables, retención y simulacro de restauración
+
+```powershell
+pnpm admin backup ./data/backup.sqlite              # copia + verificación + manifiesto; imprime ruta, sha256, esquema y tamaño
+pnpm admin verify-backup ./data/backup.sqlite       # código de salida 1 si está corrupta o no coincide con su manifiesto
+pnpm admin backup-dir ./data/backups --keep 7       # agents-hub-<UTC>.sqlite + manifiesto y poda por conteo (por omisión 7)
+pnpm admin restore-drill ./data/backup.sqlite       # restaura en un directorio temporal, compara conteos y lo borra; código 1 si falla
+```
+
+- `backup` y `backup-dir` abren la base origen **sin migrarla** (el backup previo a actualizar es fiel a la versión instalada) y no crean una base inexistente. Tras `VACUUM INTO` reabren la copia en sólo lectura y comprueban `integrity_check`, `foreign_key_check` y que el esquema no sea más nuevo que el conocido; si falla, la copia se elimina y el comando falla.
+- Manifiesto hermano `<backup>.manifest.json`: `created_at` (UTC), `app_version`, `schema_version`, `size_bytes`, `sha256` y conteos de tablas principales (sin contenido). Tamaño y SHA-256 se comprueban en `verify-backup`, `restore` y `restore-drill`; `restore` sigue exigiendo un destino nuevo y, si la copia no tiene manifiesto (copias anteriores), sólo comprueba integridad como antes.
+- Retención (`backup-dir`): conserva las N más recientes (N >= 1) y borra **sólo** archivos del directorio indicado con nombre exacto `agents-hub-AAAAMMDDTHHMMSSZ[-n].sqlite` cuyo manifiesto es válido y cuyo hash coincide. Nunca borra archivos ajenos, copias sin manifiesto o con manifiesto/hash incorrecto, ni la copia recién creada. Dos copias en el mismo segundo reciben sufijo `-n`.
+- `restore-drill` no toca la base activa: usa un directorio temporal del sistema que se borra siempre.
+- **Decisión pendiente del usuario:** la programación periódica (tarea del SO que invoque `backup-dir`) y el destino fuera del PC (carpeta sincronizada, disco externo, cifrado) no están implementados; hoy las copias quedan en el directorio local indicado.
+
 ### Versión, esquema y preflight
 
 ```powershell
