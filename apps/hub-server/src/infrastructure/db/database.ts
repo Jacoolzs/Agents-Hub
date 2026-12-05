@@ -1,8 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { decodeCursor } from "@agents-hub/shared";
+import { AppError, decodeCursor } from "@agents-hub/shared";
 import { MIGRATIONS } from "./migrations.js";
+import { KNOWN_SCHEMA_VERSION, readAppliedVersion } from "./schema-status.js";
 
 export function createDatabase(dbPath = ":memory:"): DatabaseSync {
   if (dbPath !== ":memory:") {
@@ -13,6 +14,24 @@ export function createDatabase(dbPath = ":memory:"): DatabaseSync {
   }
 
   const db = new DatabaseSync(dbPath);
+
+  // Downgrade guard: must run before any pragma or migration writes to the file.
+  let applied: number;
+  try {
+    applied = readAppliedVersion(db);
+  } catch (error) {
+    db.close();
+    throw error;
+  }
+  if (applied > KNOWN_SCHEMA_VERSION) {
+    db.close();
+    throw new AppError(
+      "STATE_CONFLICT",
+      `La base usa el esquema v${applied}, más nuevo que el v${KNOWN_SCHEMA_VERSION} que conoce esta versión de Agents-Hub. Actualiza Agents-Hub o restaura un backup compatible; no se ha modificado la base.`,
+      undefined,
+      { applied_schema: applied, known_schema: KNOWN_SCHEMA_VERSION },
+    );
+  }
 
   // WAL mode for concurrency and performance (in disk databases)
   if (dbPath !== ":memory:") {

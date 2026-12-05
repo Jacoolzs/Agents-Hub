@@ -97,6 +97,17 @@ pnpm share
 
 Conservar el conjunto anterior para rollback y copias fuera del PC. No copiar sólo `.sqlite` mientras un Hub activo tiene WAL.
 
+### Versión, esquema y preflight
+
+```powershell
+pnpm admin status      # JSON: versión de la app, esquema aplicado/conocido, tamaño DB/WAL, journal_mode, quick_check, foreign_key_check, conteos (users/projects/messages) y espacio libre
+pnpm admin preflight   # JSON con checks; código de salida 1 si alguno falla
+```
+
+Ambos abren la base en sólo lectura y **no migran**, por lo que son seguros sobre una base antigua o con el Hub en marcha. `preflight` comprueba esquema compatible, `integrity_check`, `foreign_key_check` y espacio libre (tamaño de DB+WAL más 64 MiB; se omite si el sistema no lo informa). No detecta si otro Hub usa la base (no hay una señal fiable): detén el Hub manualmente antes de operar.
+
+Guardia de downgrade: si la base contiene un esquema más nuevo que el que conoce esta versión de Agents-Hub, el arranque (y cualquier comando `admin` que abra la base) falla con un error claro antes de escribir nada. Usa la versión actual o restaura un backup compatible.
+
 ## Salud, límites y evidencia
 
 `/health/live` comprueba el proceso; `/health/ready` consulta SQLite. En producción devuelve estado mínimo; los diagnósticos detallados se reservan al entorno local de desarrollo/pruebas. Logs JSON contienen request ID validado y actor/proyecto pseudonimizados, sin cuerpos, credenciales ni queries de tickets.

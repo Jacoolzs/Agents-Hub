@@ -2,11 +2,12 @@ import { constants, copyFileSync, existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { loadConfig } from "@agents-hub/config";
-import { UuidSchema } from "@agents-hub/shared";
+import { AppError, UuidSchema } from "@agents-hub/shared";
 import { AuditService } from "./application/services/audit-service.js";
 import { AuthService } from "./http/auth/auth-service.js";
 import { backupDatabase } from "./infrastructure/db/backup.js";
 import { createDatabase } from "./infrastructure/db/database.js";
+import { preflight, readSchemaStatus } from "./infrastructure/db/schema-status.js";
 import { SqliteAuditRepository } from "./infrastructure/repositories/sqlite-audit-repository.js";
 
 const DEFAULT_SCOPES = [
@@ -50,11 +51,14 @@ export function runAdmin(args: string[]): unknown {
       next_step: "Start the Hub with DATABASE_URL set to this new path",
     };
   }
+  // status/preflight open the database read-only and never migrate it.
+  if (command === "status") return readSchemaStatus(config.DATABASE_URL);
+  if (command === "preflight") return preflight(config.DATABASE_URL);
   if (
     !["create-user", "issue-token", "revoke-token", "backup", "list-users"].includes(command ?? "")
   )
     throw new Error(
-      "Commands: create-user <username>, issue-token <user-id> [project-id], revoke-token <token-id>, backup <new-path>, restore <backup> <new-db>, list-users",
+      "Commands: create-user <username>, issue-token <user-id> [project-id], revoke-token <token-id>, backup <new-path>, restore <backup> <new-db>, list-users, status, preflight",
     );
   const db = createDatabase(config.DATABASE_URL);
   const auth = new AuthService(db);
@@ -131,8 +135,13 @@ export function runAdmin(args: string[]): unknown {
 
 if (process.env.NODE_ENV !== "test") {
   try {
-    process.stdout.write(`${JSON.stringify(runAdmin(process.argv.slice(2)), null, 2)}\n`);
-  } catch {
+    const result = runAdmin(process.argv.slice(2));
+    process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+    if (process.argv[2] === "preflight" && (result as { ok: boolean }).ok === false)
+      process.exitCode = 1;
+  } catch (error) {
+    // AppError messages are written by us (no secrets), e.g. the downgrade guard.
+    if (error instanceof AppError) console.error(error.message);
     console.error(
       "Administrative command failed. Check command arguments, DB path and existing resources.",
     );
