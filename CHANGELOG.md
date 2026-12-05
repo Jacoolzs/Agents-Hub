@@ -10,6 +10,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - Backups verificables con manifiesto, retención (`backup-dir --keep N`), `verify-backup` y `restore-drill`.
 - Backup automático verificado antes de migrar al arrancar (`pre-v<aplicado>-to-v<conocido>-<UTC>.sqlite`).
 - Métricas operativas sólo administrativas en `GET /local-api/ops` del panel local y log opcional `ops.snapshot` (`OPS_LOG_INTERVAL_SECONDS`), sin identidades ni contenido.
+- Arnés de carga sostenida `pnpm benchmark:soak` (muestreo de memoria, DB/WAL, event loop; reconexión simultánea y cliente lento) con salida propia; `BENCHMARK_OUTPUT` evita sobrescribir la evidencia base.
 - Higiene de release: este changelog, `docs/RELEASING.md`, `pnpm release:check` y `app_version`/`schema_version` en `artifact.json` del paquete portable.
 
 ### Cambiado

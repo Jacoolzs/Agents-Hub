@@ -15,6 +15,7 @@
     "test:share": "node scripts/share-smoke.mjs",
     "admin": "node apps/hub-server/dist/admin.js",
     "benchmark": "node apps/hub-server/dist/benchmarks/network-benchmark.js",
+    "benchmark:soak": "node apps/hub-server/dist/benchmarks/soak-benchmark.js",
     "dev": "pnpm --parallel --filter @agents-hub/hub-server --filter @agents-hub/web dev",
     "lint": "biome check .",
     "format": "biome format --write .",

@@ -165,4 +165,17 @@ pnpm benchmark
 
 Runner: 100 conexiones HTTP/WS reales, emisor espaciado a 50 ms (máximo cinco peticiones en vuelo), inbox/ACK cada 1 s y DB en disco/WAL. Última medición: 600 mensajes + 60 eventos de locks en 30.36 s, 21.74 eventos/s (19.76 mensajes/s), sin pérdidas/duplicados/errores. Resultado en [evidence/network-benchmark.json](evidence/network-benchmark.json). La variante de envío secuencial con polling cada 500 ms bajó a 14.02 mensajes/s; se conserva el resultado y no se garantiza capacidad para esa variante. Prueba HTTPS/WSS, navegador, redacción, cierre por IPC y reinicio íntegro en [evidence/share-smoke.json](evidence/share-smoke.json). Métricas locales no garantizan latencia de Internet ni capacidad permanente del túnel.
 
+### Carga sostenida (soak) y evidencia base
+
+`pnpm benchmark` escribe por defecto `docs/evidence/network-benchmark.json` y **sobrescribe la evidencia base**. Para ejecutarlo sin tocarla, define `BENCHMARK_OUTPUT` con otra ruta (p. ej. `$env:BENCHMARK_OUTPUT="$env:TEMP\network.json"; pnpm benchmark`). Sin la variable, el comportamiento es el de siempre.
+
+```powershell
+pnpm -r build
+$env:SOAK_DURATION_SECONDS="60"; $env:SOAK_SAMPLE_SECONDS="30"; pnpm benchmark:soak
+```
+
+`pnpm benchmark:soak` levanta un Hub efímero en loopback con una base temporal (se borra al terminar) y escribe `docs/evidence/soak-<UTC compacto>.json`; nunca `network-benchmark.json` (se rechaza como `SOAK_OUTPUT`). Variables: `SOAK_DURATION_SECONDS` (por defecto 60; más de 300 exige `SOAK_CONFIRM=1`), `SOAK_SAMPLE_SECONDS` (30), `SOAK_OUTPUT`, `SOAK_AGENTS` (10), `SOAK_DASHBOARDS` (3) y `SOAK_RECONNECT_SOCKETS` (20). El informe incluye muestras periódicas (RSS, heap, tamaño de DB y WAL, retraso del event loop, conexiones WS, latencia de peticiones tomada de las métricas administrativas), contadores, latencias por operación y dos escenarios: reconexión simultánea de N sockets y cliente lento (socket que no lee; el Hub debe cerrarlo por el límite de búfer). Sale con código distinto de 0 sólo si falla una comprobación funcional (errores de petición, cliente lento no cerrado, reconexiones fallidas).
+
+Los umbrales de aceptación (memoria, crecimiento de DB/WAL, retraso del event loop, latencias) y la duración final de la corrida son una decisión pendiente que se fijará con los datos del piloto; este arnés no declara ninguno. No guardes corridas de prueba en `docs/evidence/` salvo que se decida conservarlas como evidencia.
+
 Los locks coordinan intención y no impiden ediciones físicas de Git. Un agente inactivo no se despierta solo (ADR-006). No se introduce Docker, orquestación activa ni daemon.
