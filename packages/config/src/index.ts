@@ -28,6 +28,8 @@ export const EnvSchema = z.object({
   RATE_LIMIT_USER_PER_MINUTE: z.coerce.number().int().min(1).default(3000),
   WS_MAX_CONNECTIONS: z.coerce.number().int().min(1).default(200),
   EVENT_RETENTION_DAYS: z.coerce.number().int().min(1).default(30),
+  // Seconds between `ops.snapshot` log lines; 0 disables them.
+  OPS_LOG_INTERVAL_SECONDS: z.coerce.number().int().min(0).max(86400).default(0),
   WEB_STATIC_DIR: z.string().min(1).optional(),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
 });

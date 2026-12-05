@@ -144,6 +144,15 @@ $env:DATABASE_URL = './data/restored.sqlite'   # o la carpeta de datos del compa
 
 Luego arrancar la versión anterior. Límite: volver a una versión anterior de la aplicación **no revierte el esquema**; con la base ya migrada la guardia de downgrade impide arrancar (esquema más nuevo que el conocido). La única vía de vuelta es restaurar el backup previo a la migración, con lo que se pierden los cambios hechos después de actualizar. Conserva la base migrada hasta confirmar el rollback.
 
+## Observabilidad (sólo administrativa)
+
+El Hub mantiene contadores en memoria (se reinician con el proceso) que sólo ve quien administra el PC:
+
+- **Qué mide:** peticiones por clase de estado (2xx/3xx/4xx/5xx) y plantilla de ruta, latencia con p50/p95/p99 aproximados (cubetas fijas, el valor es el límite superior de la cubeta), rechazos `RATE_LIMITED`, consumidores WebSocket lentos cerrados, fallos de mantenimiento, conexiones WebSocket activas, retraso del event loop, tamaño de la base y del WAL, edad del último backup válido (copias `agents-hub-*` y `pre-v*` con manifiesto en `<carpeta de la base>/backups`; comprueba tamaño, no recalcula el hash) y desfase agregado de los consumidores (máximo de eventos pendientes y nº de sesiones por encima de 100 eventos).
+- **Dónde verlo:** `GET /local-api/ops` en el panel local (exige la sesión local del compañero, igual que el resto de `/local-api`; no existe en el Hub público). Opcionalmente, `OPS_LOG_INTERVAL_SECONDS=N` escribe una línea de log `ops.snapshot` cada N segundos (0 = desactivado por omisión), útil con `pnpm share`.
+- **Qué no incluye:** ni identificadores de usuario, proyecto, agente o sesión, ni nombres, ni contenido de mensajes, ni rutas del disco. No hay `/metrics` público y `/health/*` no cambia.
+- **Pendiente de decisión:** destino externo de las métricas (Prometheus/Grafana u otro), alertas y umbrales; hoy las cifras sólo se consultan o se leen del log.
+
 ## Salud, límites y evidencia
 
 `/health/live` comprueba el proceso; `/health/ready` consulta SQLite. En producción devuelve estado mínimo; los diagnósticos detallados se reservan al entorno local de desarrollo/pruebas. Logs JSON contienen request ID validado y actor/proyecto pseudonimizados, sin cuerpos, credenciales ni queries de tickets.

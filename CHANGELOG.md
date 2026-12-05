@@ -9,6 +9,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - Operación (fase 11): guardia de versión de esquema (el Hub rechaza una base más nueva que la que conoce), `admin status` y `admin preflight` de sólo lectura.
 - Backups verificables con manifiesto, retención (`backup-dir --keep N`), `verify-backup` y `restore-drill`.
 - Backup automático verificado antes de migrar al arrancar (`pre-v<aplicado>-to-v<conocido>-<UTC>.sqlite`).
+- Métricas operativas sólo administrativas en `GET /local-api/ops` del panel local y log opcional `ops.snapshot` (`OPS_LOG_INTERVAL_SECONDS`), sin identidades ni contenido.
 - Higiene de release: este changelog, `docs/RELEASING.md`, `pnpm release:check` y `app_version`/`schema_version` en `artifact.json` del paquete portable.
 
 ### Cambiado

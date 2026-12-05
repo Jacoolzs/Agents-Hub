@@ -43,6 +43,7 @@ import { registerWebAccessRoutes } from "./http/routes/web-access-routes.js";
 import { WebSocketHub } from "./http/websocket/ws-hub.js";
 import { createDatabase } from "./infrastructure/db/database.js";
 import { SqliteEventBus } from "./infrastructure/event-bus/event-bus.js";
+import { OpsMetrics } from "./infrastructure/observability/ops-metrics.js";
 import { SqliteAuditRepository } from "./infrastructure/repositories/sqlite-audit-repository.js";
 import {
   SqliteDeviceAuthority,
@@ -87,6 +88,8 @@ export interface AppContext {
   webAccessService: WebAccessService;
   webAccountService: WebAccountService;
   deviceService: DeviceService;
+  /** Administrator-only counters; exposed only through the local panel and the optional ops.snapshot log. */
+  ops: OpsMetrics;
 }
 
 export function buildApp(
@@ -96,7 +99,14 @@ export function buildApp(
 ): FastifyInstance & { ctx: AppContext } {
   const db = customDb ?? createDatabase(config?.DATABASE_URL ?? ":memory:");
   const eventBus = new SqliteEventBus(db);
-  const wsHub = new WebSocketHub(1024 * 1024, config?.WS_MAX_CONNECTIONS ?? 200);
+  const ops = new OpsMetrics({
+    db,
+    databasePath: config?.DATABASE_URL,
+    activeConnections: () => wsHub.getSubscriberCount(),
+  });
+  const wsHub = new WebSocketHub(1024 * 1024, config?.WS_MAX_CONNECTIONS ?? 200, () =>
+    ops.recordSlowConsumerClosed(),
+  );
   eventBus.subscribe((event) => wsHub.broadcast(event));
 
   const authService = new AuthService(db);
@@ -165,6 +175,7 @@ export function buildApp(
     webAccessService,
     webAccountService,
     deviceService,
+    ops,
   };
 
   const app = fastify({
@@ -249,6 +260,12 @@ export function buildApp(
   });
 
   app.addHook("onResponse", async (req, reply) => {
+    ops.recordRequest(
+      req.method,
+      req.routeOptions.url ?? "/unmatched",
+      reply.statusCode,
+      reply.elapsedTime,
+    );
     const auth = authCache.get(req);
     app.log.info(
       {
@@ -294,12 +311,23 @@ export function buildApp(
           db.prepare("DELETE FROM web_entries WHERE expires_at <= ?").run(new Date().toISOString());
         });
       } catch (error) {
+        ops.recordMaintenanceFailure();
         app.log.error({ err: error }, "maintenance.failed");
       }
     },
     (config?.MAINTENANCE_INTERVAL_SECONDS ?? 15) * 1000,
   );
   maintenance.unref();
+
+  const opsLogSeconds = config?.OPS_LOG_INTERVAL_SECONDS ?? 0;
+  const opsLog =
+    opsLogSeconds > 0
+      ? setInterval(
+          () => app.log.info({ ops: ops.snapshot() }, "ops.snapshot"),
+          opsLogSeconds * 1000,
+        )
+      : undefined;
+  opsLog?.unref();
 
   app.addHook("preClose", async () => {
     wsHub.closeAll(1001, "Server shutting down");
@@ -309,11 +337,14 @@ export function buildApp(
     wsHub.closeAll(1001, "Server shutting down");
     rateLimiter.destroy();
     clearInterval(maintenance);
+    if (opsLog) clearInterval(opsLog);
+    ops.close();
   });
 
   app.setErrorHandler((error, req, reply) => {
     const requestId = (reply.getHeader("x-request-id") as string) || crypto.randomUUID();
     if (error instanceof AppError) {
+      if (error.code === "RATE_LIMITED") ops.recordRateLimited();
       const statusMap: Record<string, number> = {
         UNAUTHENTICATED: 401,
         FORBIDDEN: 403,

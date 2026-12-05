@@ -183,6 +183,8 @@ export function buildLocalControl(
     ...administrative().snapshot(),
     runtime: runtime.status(),
   }));
+  // Administrator-only aggregate counters (no identities or content); same local session as every /local-api route.
+  app.get("/local-api/ops", async () => runtime.context().ops.snapshot());
   app.get("/local-api/connections", async () => (connections ? await connections.list() : []));
   for (const [route, operation] of [
     ["start", "start"],
