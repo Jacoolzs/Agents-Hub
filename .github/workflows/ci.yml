@@ -47,6 +47,8 @@ jobs:
             pnpm exec vitest run packages/config/src/secret-store.test.ts packages/config/src/local-connection.test.ts apps/hub-server/src/local-connection.test.ts apps/hub-server/src/local/connection-assistant.test.ts --maxWorkers=1 --minWorkers=1
           '
       - run: pnpm -r build
+      - name: Release hygiene (informational, no tag required)
+        run: pnpm release:check --allow-dirty
       - run: pnpm audit --prod
       - name: Build private portable preview
         shell: bash

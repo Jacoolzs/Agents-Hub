@@ -14,7 +14,7 @@ import {
 } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 
 const run = promisify(execFile);
@@ -231,12 +231,18 @@ export async function packageCompanion(destination) {
       "Agents-Hub: preview privado sin firma.\nAbre el launcher de esta carpeta y selecciona Revisar instalación en el panel privado. Confirma para guardar el programa en tu usuario y crear el acceso en Inicio/Aplicaciones; escritorio opcional. No requiere permisos de administrador.\nDespués cierra Agents-Hub desde el panel y abre el acceso creado para usar la copia instalada. Mantén su consola abierta; también puedes cerrar con Ctrl+C.\nDatos separados de esta carpeta en LOCALAPPDATA/Agents-Hub (Windows) o XDG_DATA_HOME/agents-hub (~/.local/share/agents-hub) en Linux.\nUna copia completa de la misma versión se comprueba y reutiliza; copias incompletas y accesos ajenos se conservan sin sobrescribir.\nEn Linux, la ejecución de launchers/accesos del escritorio depende de permisos y políticas del escritorio.\nNo se migra la DB histórica automáticamente. Instalar recursos nuevos no elimina datos ni habilita rollback de DB.\nConexión MCP guiada y distribución pública pendientes.\nNo publicar este preview: licencia del proyecto y release pendientes.\n",
     );
     const contents = await inventory(output);
+    // Built hub-server (already required above) is the single source for app/schema versions.
+    const { appVersion, KNOWN_SCHEMA_VERSION } = await import(
+      pathToFileURL(path.join(root, "apps/hub-server/dist/infrastructure/db/schema-status.js")).href
+    );
     await writeFile(
       path.join(output, "artifact.json"),
       `${JSON.stringify(
         {
           format: 1,
           preview: true,
+          app_version: appVersion(),
+          schema_version: KNOWN_SCHEMA_VERSION,
           platform: process.platform,
           arch: process.arch,
           runtime,

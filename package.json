@@ -9,6 +9,7 @@
     "companion": "node apps/hub-server/dist/companion.js",
     "package:companion": "node scripts/package-companion.mjs",
     "test:portable": "playwright test e2e/portable-companion.spec.ts",
+    "release:check": "node scripts/release-check.mjs",
     "doctor": "node scripts/doctor.mjs",
     "mcp:config": "node scripts/mcp-config.mjs",
     "test:share": "node scripts/share-smoke.mjs",
