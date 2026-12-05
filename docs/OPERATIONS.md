@@ -123,6 +123,27 @@ Ambos abren la base en sólo lectura y **no migran**, por lo que son seguros sob
 
 Guardia de downgrade: si la base contiene un esquema más nuevo que el que conoce esta versión de Agents-Hub, el arranque (y cualquier comando `admin` que abra la base) falla con un error claro antes de escribir nada. Usa la versión actual o restaura un backup compatible.
 
+### Backup automático antes de migrar
+
+Al arrancar el Hub (`pnpm share`/`server`) o el compañero, si la base ya existe con esquema aplicado y hay migraciones pendientes, se crea **antes de la primera migración** un backup verificado en `backups/` junto al archivo de la base (por omisión `./data/backups/`): `pre-v<aplicado>-to-v<conocido>-<UTC>.sqlite` + su manifiesto. Una base nueva o ya actual no genera backup. Si el backup falla (directorio no escribible, verificación fallida), el arranque se aborta con error **sin aplicar ninguna migración**. Estos backups no se podan solos; no se usa con `:memory:` ni en comandos `admin`.
+
+## Actualizar
+
+1. `pnpm admin preflight` (esquema, integridad, espacio libre). Código 1: corrige antes de seguir.
+2. Parar el Hub o el compañero.
+3. `pnpm admin backup ./data/backup-antes-de-actualizar.sqlite` (copia verificada a mano; el arranque creará además su `pre-v…` si hay migraciones pendientes).
+4. Instalar la nueva versión (checkout/paquete) y arrancar.
+5. Comprobar readiness y esquema: `pnpm admin status` debe mostrar `schema.state: "current"` y `integrity.ok: true`.
+
+**Rollback.** Parar el Hub, restaurar el backup (`pre-v…` o el manual) en una ruta **nueva** y apuntar a ella:
+
+```powershell
+pnpm admin restore ./data/backups/pre-v3-to-v<N>-<UTC>.sqlite ./data/restored.sqlite
+$env:DATABASE_URL = './data/restored.sqlite'   # o la carpeta de datos del compañero
+```
+
+Luego arrancar la versión anterior. Límite: volver a una versión anterior de la aplicación **no revierte el esquema**; con la base ya migrada la guardia de downgrade impide arrancar (esquema más nuevo que el conocido). La única vía de vuelta es restaurar el backup previo a la migración, con lo que se pierden los cambios hechos después de actualizar. Conserva la base migrada hasta confirmar el rollback.
+
 ## Salud, límites y evidencia
 
 `/health/live` comprueba el proceso; `/health/ready` consulta SQLite. En producción devuelve estado mínimo; los diagnósticos detallados se reservan al entorno local de desarrollo/pruebas. Logs JSON contienen request ID validado y actor/proyecto pseudonimizados, sin cuerpos, credenciales ni queries de tickets.
