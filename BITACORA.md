@@ -16,6 +16,24 @@ Cada avance, idea, decisión de diseño, bloqueo y solución debe registrarse aq
 
 ## Relevo vigente para el siguiente chat
 
+### Fase 11 en curso: incrementos autónomos A1–A5 y A7 entregados — 2026-12-05
+
+**Objetivo y estado.** El usuario, ausente, pidió arreglar los hallazgos de la revisión y avanzar la fase 11 con todo lo posible para revisarlo a su vuelta. Flujo seguido: agentes Sonnet implementan, Claude revisa el diff, repite verificaciones, registra y publica. Rama `feat/phase-11-operations` desde `main` `bcd65ff`, publicada; **PR en borrador hacia `main` sin merge** (ver `gh pr list`). `mcp-orlando.json` privado sin seguimiento, sin leer/stage.
+
+**Terminado (commits en la rama):** `886bd96` arreglos de revisión (borrador por identidad, sin aviso duplicado de CURSOR_EXPIRED); `13e32bc` `docs/PHASE_11_PLAN.md` (análisis de brechas A/B/C); `eb46917` A1 guardia de esquema + `admin status`/`preflight`; `a5a83bd` A2 backups verificables con manifiesto, `verify-backup`, `backup-dir --keep N`, `restore-drill`; `f469dea` A3 backup automático antes de migrar en arranque + runbook de actualización/rollback; `85197fe` A4 `CHANGELOG.md`, `docs/RELEASING.md`, `pnpm release:check`, versiones en `artifact.json`; `48f8322` A5 métricas sólo administrativas en `GET /local-api/ops`; `e3b85db` A7 `pnpm benchmark:soak` y `BENCHMARK_OUTPUT`. Detalle por incremento en las entradas cronológicas del 2026-12-04.
+
+**Cambios de comportamiento a revisar:** un build viejo ya no abre una base de esquema más nuevo (`STATE_CONFLICT`); Hub y compañero crean `backups/pre-v*-to-v*` junto a la base antes de migrar y abortan si falla; `admin backup` ya no migra el origen.
+
+**Verificación.** CI verde en Windows/Ubuntu de todos los commits hasta `48f8322` (A1 necesitó reintento por EPERM intermitente). CI de `e3b85db` y de la PR: comprobar con `gh pr checks`. Local en cada incremento: `pnpm check` (último: 44 suites, 293 PASS/5 skip), `pnpm -r build`, E2E de arranque/dashboard según el caso, `pnpm release:check --allow-dirty`.
+
+**Riesgos.** CI Windows intermitente: `verifyPrivatePath` (PowerShell, 10 s) y renombrado EPERM en E2E portable; no se tocaron timeouts. La prueba soak con sockets reales corre dentro de `pnpm check` (~5 s): vigilar en CI Windows. Ciclo de imports `database.ts`↔`backup.ts` (sólo en tiempo de llamada). Excepción zod 3 sigue en `pnpm-workspace.yaml`.
+
+**Pendiente que necesita al usuario (preguntas B en `docs/PHASE_11_PLAN.md` §4):** URL estable/supervisión (11.1); destino externo y cifrado de backups; RPO/RTO; programación de backups (tarea del SO o botón); archivado/borrado y retención de auditoría/tokens/invitaciones/solicitudes (hoy indefinida); licencia; publicación de releases; confirmar zod 4 como tarea aparte. **A6 (exportación de proyecto por HTTP) NO implementado a propósito**: toca visibilidad de mensajes y requiere revisión del usuario antes.
+
+**Próxima tarea concreta.** 1) Usuario revisa la PR en borrador y responde las preguntas B. 2) Si aprueba: marcar PR lista, CI verde, merge con merge commit. 3) Siguiente incremento autónomo posible: A6 tras su visto bueno, o investigar la fiabilidad del CI Windows (`packages/config/src/private-directory.ts`, E2E portable) sin subir timeouts por defecto; migración zod 4. 4) Los umbrales de carga/RPO/RTO (clase C) dependen del piloto de fase 7. Decisiones vigentes previas (A2A no pivot, stack, ADR-006/Docker) sin cambios.
+
+## Archivo histórico — cierre de fase 10 (2026-12-04)
+
 ### Fase 10 cerrada e integración en main por PR — 2026-12-04
 
 **Estado.** El usuario pidió arreglar lo pendiente de 10.6, commitear, hacer push, abrir PR y cerrar la rama. `feat/phase-10-message-history` se integra en `main` mediante PR con **merge commit** (conserva los SHAs citados en esta bitácora y en CI) sólo tras CI verde del último commit; después se borra la rama local y remota. Si lees esto desde `main`, comprueba con `gh pr list --state merged --limit 1` y `git log main --merges -1`. RESULTADO: PR #1 integrada 2026-12-04T23:33:54Z como merge commit `bcd65ff` tras CI verde (runs 47446488983/47446521625, Windows/Ubuntu, 34/34 E2E); rama phase-10 borrada local/remota. Después el usuario autorizó borrar `feat/easy-onboarding` (fe74be5, ancestro comprobado de main): borrada local y remota; el remoto sólo tiene `main`. Esta nota se escribió en `main` sin commit y viaja con la siguiente rama. `mcp-orlando.json` privado sin seguimiento, sin leer/stage.
